@@ -96,5 +96,8 @@ For each request, in this order:
 - **WH-92** The receiver trusts every request: there is no signature or secret check.
 - **WH-93** The suite sends its own GitHub-style pushes to force an evaluation of a CTP: `POST /` with headers
   `X-GitHub-Event: push` and `X-GitHub-Delivery: <id>`, and a body with `before` set to the CTP's proposed
-  hydrated SHA (or, if empty, its active one) and a `pusher` object. The suite's SCM server also delivers real
-  push and pull request webhooks of each provider type to this address.
+  hydrated SHA (or, if empty, its active one) and a `pusher` object. A CTP with no proposed hydrated SHA may
+  not be reachable this way (its active SHA can be shared with other CTPs, WH-21), so for such a CTP the suite
+  also sets the annotation `conformance.promoter.argoproj.io/nudge` (at most once a second), which triggers an
+  evaluation by `change-transfer-policy.md` CTP-70. The suite's SCM server also delivers real push and pull
+  request webhooks of each provider type to this address.
