@@ -1,10 +1,9 @@
 package git
 
 import (
+	"encoding/json"
 	"os"
-	"os/exec"
 	"reflect"
-	"strings"
 	"testing"
 )
 
@@ -51,42 +50,53 @@ var trailerCorpus = []string{
 	"Title\n\nKey-longer: v\n",
 }
 
-func gitCmd(t *testing.T, stdin string, args ...string) string {
+// trailerGolden holds what `git interpret-trailers` 2.47 (the reference of git.md GIT-35 and GIT-37) prints for
+// trailerCorpus, with no git configuration. Regenerate it with that git version when the corpus changes.
+type trailerGolden struct {
+	Git   string `json:"git"`
+	Cases []struct {
+		Message      string `json:"message"`
+		OnlyTrailers string `json:"onlyTrailers"`
+		Add          []struct {
+			Key    string `json:"key"`
+			Value  string `json:"value"`
+			Result string `json:"result"`
+		} `json:"add"`
+	} `json:"cases"`
+}
+
+func loadTrailerGolden(t *testing.T) trailerGolden {
 	t.Helper()
-	cmd := exec.Command("git", args...)
-	cmd.Dir = t.TempDir()
-	cmd.Env = append(os.Environ(), "GIT_CONFIG_NOSYSTEM=1", "GIT_CONFIG_GLOBAL=/dev/null", "GIT_CEILING_DIRECTORIES=/")
-	cmd.Stdin = strings.NewReader(stdin)
-	out, err := cmd.Output()
+	data, err := os.ReadFile("testdata/trailers-git-2.47.json")
 	if err != nil {
-		t.Fatalf("git %v: %v", args, err)
+		t.Fatal(err)
 	}
-	return string(out)
+	var g trailerGolden
+	if err := json.Unmarshal(data, &g); err != nil {
+		t.Fatal(err)
+	}
+	if len(g.Cases) != len(trailerCorpus) {
+		t.Fatalf("golden file has %d cases, corpus %d: regenerate it", len(g.Cases), len(trailerCorpus))
+	}
+	return g
 }
 
 func TestParseTrailersMatchesGit(t *testing.T) {
-	if _, err := exec.LookPath("git"); err != nil {
-		t.Skip("no git")
-	}
-	for _, m := range trailerCorpus {
-		want := gitCmd(t, m, "interpret-trailers", "--only-trailers")
-		got := onlyTrailersOutput(m)
-		if got != want {
-			t.Errorf("only-trailers mismatch for %q:\n got %q\nwant %q", m, got, want)
+	for i, c := range loadTrailerGolden(t).Cases {
+		if c.Message != trailerCorpus[i] {
+			t.Fatalf("golden case %d is for another message: regenerate it", i)
+		}
+		if got := onlyTrailersOutput(c.Message); got != c.OnlyTrailers {
+			t.Errorf("only-trailers mismatch for %q:\n got %q\nwant %q", c.Message, got, c.OnlyTrailers)
 		}
 	}
 }
 
 func TestAddTrailerMatchesGit(t *testing.T) {
-	if _, err := exec.LookPath("git"); err != nil {
-		t.Skip("no git")
-	}
-	for _, m := range trailerCorpus {
-		for _, kv := range [][2]string{{"Key", "v"}, {"Pull-request-merge-time", "2026-01-02T03:04:05Z"}, {"Key", "value"}, {"key", "V"}, {"Key-longer", "v"}} {
-			want := strings.TrimSpace(gitCmd(t, m, "interpret-trailers", "--trailer", kv[0]+": "+kv[1]))
-			got := AddTrailer(m, kv[0], kv[1])
-			if got != want {
-				t.Errorf("add %v mismatch for %q:\n got %q\nwant %q", kv, m, got, want)
+	for _, c := range loadTrailerGolden(t).Cases {
+		for _, a := range c.Add {
+			if got := AddTrailer(c.Message, a.Key, a.Value); got != a.Result {
+				t.Errorf("add %s: %s mismatch for %q:\n got %q\nwant %q", a.Key, a.Value, c.Message, got, a.Result)
 			}
 		}
 	}
