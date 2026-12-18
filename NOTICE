@@ -1,0 +1,12 @@
+GitOps Promoter, spec-first edition
+
+This repository is derived from GitOps Promoter (https://github.com/argoproj-labs/gitops-promoter),
+Copyright The Argo Project Authors, licensed under the Apache License, Version 2.0.
+
+Derived material:
+- specs/crds/ are the CustomResourceDefinitions of GitOps Promoter.
+- deploy/base/role.yaml and deploy/base/controllerconfiguration.yaml are adapted from its config/ directory.
+- conformance/ is adapted from its controller tests, API types and test SCM server.
+- specs/*.md describe its observable behaviour.
+
+The implementations in implementations/ were written from specs/ and the CRDs alone, without its source code.

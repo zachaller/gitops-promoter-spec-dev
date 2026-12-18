@@ -1,0 +1,20 @@
+# The CRDs are the API contract shared by every implementation (see ../README.md).
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+resources:
+  - promoter.argoproj.io_argocdcommitstatuses.yaml
+  - promoter.argoproj.io_changetransferpolicies.yaml
+  - promoter.argoproj.io_changetransferpolicyhistories.yaml
+  - promoter.argoproj.io_clusterscmproviders.yaml
+  - promoter.argoproj.io_commitstatuses.yaml
+  - promoter.argoproj.io_controllerconfigurations.yaml
+  - promoter.argoproj.io_dependentssuccessfulcommitstatuses.yaml
+  - promoter.argoproj.io_gitcommitstatuses.yaml
+  - promoter.argoproj.io_gitrepositories.yaml
+  - promoter.argoproj.io_promotionstrategies.yaml
+  - promoter.argoproj.io_pullrequests.yaml
+  - promoter.argoproj.io_restoreactivecommits.yaml
+  - promoter.argoproj.io_scheduledcommitstatuses.yaml
+  - promoter.argoproj.io_scmproviders.yaml
+  - promoter.argoproj.io_timedcommitstatuses.yaml
+  - promoter.argoproj.io_webrequestcommitstatuses.yaml
