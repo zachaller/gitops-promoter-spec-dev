@@ -1,7 +1,7 @@
 # Release: push a tag vX.Y.Z on main. The conformance suite gates the release; then both implementations are built
 # for linux/amd64 and linux/arm64, their images pushed to ghcr.io/<owner>/<repo>/promoter-<impl>:vX.Y.Z (and
 # :latest) and signed, and a GitHub release is published with the binary archives, install manifests
-# (install-<impl>.yaml), SBOMs, and a signed checksum file.
+# (crds.yaml, install-<impl>.yaml), SBOMs, and a signed checksum file.
 name: release
 on:
   push:
@@ -55,7 +55,7 @@ jobs:
           prerelease=()
           [[ "$TAG" == *-* ]] && prerelease=(--prerelease)
           gh release create "$TAG" --draft --verify-tag --generate-notes --title "$TAG" "${prerelease[@]}" \
-            --repo "$GITHUB_REPOSITORY" dist/install-*.yaml
+            --repo "$GITHUB_REPOSITORY" dist/crds.yaml dist/install-*.yaml
 
   images:
     name: Images

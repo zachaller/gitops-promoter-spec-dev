@@ -1,4 +1,5 @@
-# GitOps Promoter, rust implementation: kubectl apply -k deploy/overlays/rust (or kustomize build | kubectl apply -f -).
+# GitOps Promoter, rust implementation. Install the CRDs first (kubectl apply --server-side -k specs/crds, then wait
+# until they are Established), then: kubectl apply --server-side -k deploy/overlays/rust
 # Releases replace the tag with the release version (see .github/workflows/release.yaml).
 apiVersion: kustomize.config.k8s.io/v1beta1
 kind: Kustomization

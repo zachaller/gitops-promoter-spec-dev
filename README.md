@@ -22,10 +22,15 @@ The original project passes it too.
 From a release (replace the version; `install-rust.yaml` for the Rust implementation):
 
 ```sh
-kubectl apply --server-side -f https://github.com/zachaller/gitops-promoter-spec-dev/releases/download/v0.1.0/install-go.yaml
+release=https://github.com/zachaller/gitops-promoter-spec-dev/releases/download/v0.1.0
+kubectl apply --server-side -f $release/crds.yaml
+kubectl wait --for=condition=Established crd --all
+kubectl apply --server-side -f $release/install-go.yaml
 ```
 
-From a checkout: `kubectl apply --server-side -k deploy/overlays/go`. Either installs into `promoter-system`. The
+From a checkout: `kubectl apply --server-side -k specs/crds`, wait as above, then
+`kubectl apply --server-side -k deploy/overlays/go`. (The CRDs go first because the install also creates a
+ControllerConfiguration, which the API server only accepts once its CRD is established.) Either installs into `promoter-system`. The
 configuration is the ControllerConfiguration `promoter-system/promoter-controller-configuration`
 ([`specs/controller-configuration.md`](specs/controller-configuration.md)); the SCM webhook receiver is the Service
 `promoter-system/promoter-webhook-receiver` on port 3333. Images:

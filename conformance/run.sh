@@ -23,6 +23,8 @@ set -euo pipefail
 root="$(cd "$(dirname "$0")/.." && pwd)"
 impl="${1:?usage: conformance/run.sh '<impl command>' [ginkgo flags...]}"
 shift
+# Paths given relative to the caller's directory stay valid after the cd below.
+if [[ -n "${KUBEBUILDER_ASSETS:-}" ]]; then KUBEBUILDER_ASSETS="$(cd "$KUBEBUILDER_ASSETS" && pwd)"; fi
 cd "$root/conformance"
 
 mkdir -p "$root/bin"
