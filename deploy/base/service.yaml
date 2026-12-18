@@ -1,0 +1,15 @@
+# The SCM webhook receiver (specs/webhook-receiver.md). Point your SCM's push webhooks at it.
+apiVersion: v1
+kind: Service
+metadata:
+  name: webhook-receiver
+  namespace: system
+spec:
+  selector:
+    app.kubernetes.io/name: promoter
+    app.kubernetes.io/component: controller
+  ports:
+    - name: webhook
+      protocol: TCP
+      port: 3333
+      targetPort: webhook

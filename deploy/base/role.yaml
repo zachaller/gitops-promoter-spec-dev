@@ -1,0 +1,73 @@
+# The permissions every implementation may rely on (specs/common.md C-85). Bound cluster-wide to the controller's
+# service account by rolebinding.yaml.
+apiVersion: rbac.authorization.k8s.io/v1
+kind: ClusterRole
+metadata:
+  name: manager-role
+rules:
+  - apiGroups: ["promoter.argoproj.io"]
+    resources:
+      - argocdcommitstatuses
+      - changetransferpolicies
+      - changetransferpolicyhistories
+      - clusterscmproviders
+      - commitstatuses
+      - controllerconfigurations
+      - dependentssuccessfulcommitstatuses
+      - gitcommitstatuses
+      - gitrepositories
+      - promotionstrategies
+      - pullrequests
+      - restoreactivecommits
+      - scheduledcommitstatuses
+      - scmproviders
+      - timedcommitstatuses
+      - webrequestcommitstatuses
+    verbs: [get, list, watch, create, update, patch, delete]
+  - apiGroups: ["promoter.argoproj.io"]
+    resources:
+      - argocdcommitstatuses/status
+      - changetransferpolicies/status
+      - changetransferpolicyhistories/status
+      - clusterscmproviders/status
+      - commitstatuses/status
+      - controllerconfigurations/status
+      - dependentssuccessfulcommitstatuses/status
+      - gitcommitstatuses/status
+      - gitrepositories/status
+      - promotionstrategies/status
+      - pullrequests/status
+      - restoreactivecommits/status
+      - scheduledcommitstatuses/status
+      - scmproviders/status
+      - timedcommitstatuses/status
+      - webrequestcommitstatuses/status
+      - argocdcommitstatuses/finalizers
+      - changetransferpolicies/finalizers
+      - changetransferpolicyhistories/finalizers
+      - clusterscmproviders/finalizers
+      - commitstatuses/finalizers
+      - controllerconfigurations/finalizers
+      - dependentssuccessfulcommitstatuses/finalizers
+      - gitcommitstatuses/finalizers
+      - gitrepositories/finalizers
+      - promotionstrategies/finalizers
+      - pullrequests/finalizers
+      - restoreactivecommits/finalizers
+      - scheduledcommitstatuses/finalizers
+      - scmproviders/finalizers
+      - timedcommitstatuses/finalizers
+      - webrequestcommitstatuses/finalizers
+    verbs: [get, update, patch]
+  - apiGroups: [""]
+    resources: [secrets]
+    verbs: [get, list, watch, update, patch]
+  - apiGroups: [""]
+    resources: [namespaces]
+    verbs: [get, list, watch]
+  - apiGroups: ["argoproj.io"]
+    resources: [applications]
+    verbs: [get, list, watch]
+  - apiGroups: ["", "events.k8s.io"]
+    resources: [events]
+    verbs: [create, update, patch]

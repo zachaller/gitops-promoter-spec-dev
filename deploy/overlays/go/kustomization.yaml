@@ -1,0 +1,10 @@
+# GitOps Promoter, go implementation: kubectl apply -k deploy/overlays/go (or kustomize build | kubectl apply -f -).
+# Releases replace the tag with the release version (see .github/workflows/release.yaml).
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+resources:
+  - ../../base
+images:
+  - name: promoter
+    newName: ghcr.io/zachaller/gitops-promoter-spec-dev/promoter-go
+    newTag: latest

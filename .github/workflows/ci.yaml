@@ -1,0 +1,157 @@
+name: ci
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+env:
+  GO_VERSION: "1.27.2"
+  RUST_VERSION: "1.97.0"
+
+defaults:
+  run:
+    shell: bash
+
+jobs:
+  specs:
+    name: Specs
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Lint specs and generated schemas
+        run: |
+          python3 -c 'import yaml' 2>/dev/null || { sudo apt-get update -q && sudo apt-get install -yq python3-yaml; }
+          make check-specs
+
+  go:
+    name: Go implementation and suite module
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
+        with:
+          go-version: ${{ env.GO_VERSION }}
+          cache-dependency-path: |
+            implementations/go/go.sum
+            conformance/go.sum
+      - name: Lint
+        run: make lint-go
+      - name: Unit tests
+        run: make test-go
+      - name: Build
+        run: make build-go test-conformance-module
+
+  rust:
+    name: Rust implementation
+    runs-on: ubuntu-24.04
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Install Rust
+        run: |
+          rustup toolchain install "$RUST_VERSION" --profile minimal --component rustfmt,clippy
+          rustup default "$RUST_VERSION"
+      - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: |
+            ~/.cargo/registry
+            ~/.cargo/git
+            implementations/rust/target
+          key: ${{ runner.os }}-cargo-ci-${{ env.RUST_VERSION }}-${{ hashFiles('implementations/rust/Cargo.lock') }}
+          restore-keys: |
+            ${{ runner.os }}-cargo-ci-${{ env.RUST_VERSION }}-
+      - name: Lint
+        run: make lint-rust
+      - name: Unit tests
+        run: make test-rust
+      - name: Build
+        run: make build-rust
+
+  conformance:
+    name: Conformance
+    needs: [specs]
+    strategy:
+      fail-fast: false
+      matrix:
+        impl: [go, rust]
+    uses: ./.github/workflows/conformance.yaml
+    with:
+      impl: ${{ matrix.impl }}
+
+  kind-smoke:
+    name: Kind smoke test
+    needs: [go, rust]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 40
+    strategy:
+      fail-fast: false
+      matrix:
+        impl: [go, rust]
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
+        with:
+          go-version: ${{ env.GO_VERSION }}
+          cache-dependency-path: implementations/go/go.sum
+      - name: Install Rust
+        if: matrix.impl == 'rust'
+        run: |
+          rustup toolchain install "$RUST_VERSION" --profile minimal
+          rustup default "$RUST_VERSION"
+      - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        if: matrix.impl == 'rust'
+        with:
+          path: |
+            ~/.cargo/registry
+            ~/.cargo/git
+            implementations/rust/target
+          key: ${{ runner.os }}-cargo-release-${{ env.RUST_VERSION }}-${{ hashFiles('implementations/rust/Cargo.lock') }}
+          restore-keys: |
+            ${{ runner.os }}-cargo-release-${{ env.RUST_VERSION }}-
+      - name: Create kind cluster
+        uses: helm/kind-action@ea822c7bf1874f08e5a491df991c228edffc3376 # v1.15.2
+        with:
+          version: v0.33.0
+          node_image: kindest/node:v1.36.1
+          kubectl_version: v1.36.1
+          cluster_name: promoter-smoke
+      - name: Build image
+        run: make image-${{ matrix.impl }} VERSION=ci
+      - name: Install and smoke-test
+        run: make kind-smoke-${{ matrix.impl }} VERSION=ci
+
+  publish:
+    name: Publish main images
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    needs: [specs, go, rust, conformance, kind-smoke]
+    strategy:
+      matrix:
+        impl: [go, rust]
+    permissions:
+      contents: write
+      packages: write
+      id-token: write
+    uses: ./.github/workflows/images.yaml
+    with:
+      impl: ${{ matrix.impl }}
+      version: main-${{ github.sha }}
+      tags: main sha-${{ github.sha }}
+      push: true

@@ -1,0 +1,100 @@
+# Release: push a tag vX.Y.Z on main. The conformance suite gates the release; then both implementations are built
+# for linux/amd64 and linux/arm64, their images pushed to ghcr.io/<owner>/<repo>/promoter-<impl>:vX.Y.Z (and
+# :latest) and signed, and a GitHub release is published with the binary archives, install manifests
+# (install-<impl>.yaml), SBOMs, and a signed checksum file.
+name: release
+on:
+  push:
+    tags: ["v[0-9]+.[0-9]+.[0-9]+*"]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: release-${{ github.ref }}
+
+env:
+  GO_VERSION: "1.27.2"
+
+defaults:
+  run:
+    shell: bash
+
+jobs:
+  conformance:
+    name: Conformance
+    strategy:
+      fail-fast: true
+      matrix:
+        impl: [go, rust]
+    uses: ./.github/workflows/conformance.yaml
+    with:
+      impl: ${{ matrix.impl }}
+
+  draft:
+    name: Draft release
+    needs: [conformance]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
+        with:
+          go-version: ${{ env.GO_VERSION }}
+          cache: false
+      - name: Render install manifests and create the draft release
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          TAG: ${{ github.ref_name }}
+        run: |
+          make manifests VERSION="$TAG" IMG_REPO="ghcr.io/${GITHUB_REPOSITORY,,}"
+          prerelease=()
+          [[ "$TAG" == *-* ]] && prerelease=(--prerelease)
+          gh release create "$TAG" --draft --verify-tag --generate-notes --title "$TAG" "${prerelease[@]}" \
+            --repo "$GITHUB_REPOSITORY" dist/install-*.yaml
+
+  images:
+    name: Images
+    needs: [draft]
+    strategy:
+      matrix:
+        impl: [go, rust]
+    permissions:
+      contents: write
+      packages: write
+      id-token: write
+    uses: ./.github/workflows/images.yaml
+    with:
+      impl: ${{ matrix.impl }}
+      version: ${{ github.ref_name }}
+      tags: ${{ github.ref_name }} ${{ !contains(github.ref_name, '-') && 'latest' || '' }}
+      push: true
+      release-tag: ${{ github.ref_name }}
+
+  publish:
+    name: Publish release
+    needs: [images]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    permissions:
+      contents: write
+      id-token: write # keyless signing of the checksums
+    steps:
+      - uses: sigstore/cosign-installer@881c63bd87e38389154debd8331404ce7ca8a3ab # v4.1.4
+        with:
+          cosign-release: v3.1.6
+      - name: Checksums, signature, publish
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          TAG: ${{ github.ref_name }}
+        run: |
+          mkdir assets && cd assets
+          gh release download "$TAG" --repo "$GITHUB_REPOSITORY"
+          sha256sum -- * > checksums.txt
+          cosign sign-blob --yes --bundle checksums.txt.sigstore.json checksums.txt
+          gh release upload "$TAG" checksums.txt checksums.txt.sigstore.json --clobber --repo "$GITHUB_REPOSITORY"
+          gh release edit "$TAG" --draft=false --repo "$GITHUB_REPOSITORY"

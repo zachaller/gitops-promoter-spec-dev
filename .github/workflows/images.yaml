@@ -1,0 +1,145 @@
+# Builds one implementation for linux/amd64 and linux/arm64, packs the binaries, and builds the multi-arch image
+# from build/Dockerfile. With push, it pushes the image to GHCR, signs it (keyless cosign) and, with release-tag,
+# uploads the archives and the image SBOM to that GitHub release. Called by release.yaml and publish-main.yaml.
+name: images
+on:
+  workflow_call:
+    inputs:
+      impl:
+        type: string
+        required: true
+      version:
+        description: Version compiled into the binary and used in archive names
+        type: string
+        required: true
+      tags:
+        description: Image tags, space separated
+        type: string
+        required: true
+      push:
+        type: boolean
+        default: false
+      release-tag:
+        description: GitHub release to upload the archives and SBOM to (empty for none)
+        type: string
+        default: ""
+
+permissions:
+  contents: read
+
+env:
+  GO_VERSION: "1.27.2"
+  RUST_VERSION: "1.97.0"
+
+defaults:
+  run:
+    shell: bash
+
+jobs:
+  image:
+    name: Image (${{ inputs.impl }})
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    permissions:
+      contents: write # release assets
+      packages: write
+      id-token: write # keyless signing
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
+        with:
+          go-version: ${{ env.GO_VERSION }}
+          cache-dependency-path: implementations/go/go.sum
+      - name: Install Rust and the arm64 cross toolchain
+        if: inputs.impl == 'rust'
+        run: |
+          rustup toolchain install "$RUST_VERSION" --profile minimal --target x86_64-unknown-linux-gnu,aarch64-unknown-linux-gnu
+          rustup default "$RUST_VERSION"
+          sudo apt-get update -q && sudo apt-get install -yq gcc-aarch64-linux-gnu
+          {
+            echo "CARGO_TARGET_AARCH64_UNKNOWN_LINUX_GNU_LINKER=aarch64-linux-gnu-gcc"
+            echo "CC_aarch64_unknown_linux_gnu=aarch64-linux-gnu-gcc"
+            echo "AR_aarch64_unknown_linux_gnu=aarch64-linux-gnu-ar"
+          } >> "$GITHUB_ENV"
+      - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        if: inputs.impl == 'rust'
+        with:
+          path: |
+            ~/.cargo/registry
+            ~/.cargo/git
+            implementations/rust/target
+          key: ${{ runner.os }}-cargo-cross-${{ env.RUST_VERSION }}-${{ hashFiles('implementations/rust/Cargo.lock') }}
+          restore-keys: |
+            ${{ runner.os }}-cargo-cross-${{ env.RUST_VERSION }}-
+      - name: Build binaries
+        env:
+          IMPL: ${{ inputs.impl }}
+          VERSION: ${{ inputs.version }}
+          PROMOTER_VERSION: ${{ inputs.version }}
+        run: |
+          mkdir -p build/bin out
+          for arch in amd64 arm64; do
+            bin="$PWD/build/bin/promoter-linux-$arch"
+            case "$IMPL" in
+              go) GOOS=linux GOARCH="$arch" OUT="$bin" implementations/go/build.sh ;;
+              rust)
+                target=$([[ $arch == amd64 ]] && echo x86_64-unknown-linux-gnu || echo aarch64-unknown-linux-gnu)
+                CARGO_BUILD_TARGET="$target" OUT="$bin" implementations/rust/build.sh ;;
+              *) echo "unknown implementation $IMPL"; exit 1 ;;
+            esac
+            name="promoter-$IMPL-$VERSION-linux-$arch"
+            mkdir -p "pkg/$name"
+            cp "$bin" "pkg/$name/promoter"
+            cp LICENSE NOTICE "pkg/$name/"
+            tar -C pkg -czf "out/$name.tar.gz" "$name"
+          done
+          build/bin/promoter-linux-amd64 --version
+      - uses: docker/setup-qemu-action@99012661954931238ded8c8b007157a8430204e1 # v4.4.0
+      - uses: docker/login-action@8aa5831fb8d48d8f76594c7ddde61ae58019f550 # v4.8.0
+        if: inputs.push
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+      - name: Build image${{ inputs.push && ' and push' || '' }}
+        id: build
+        env:
+          IMPL: ${{ inputs.impl }}
+          TAGS: ${{ inputs.tags }}
+          PUSH: ${{ inputs.push }}
+          VERSION: ${{ inputs.version }}
+        run: |
+          repo="ghcr.io/${GITHUB_REPOSITORY,,}/promoter-$IMPL"
+          args=()
+          for t in $TAGS; do args+=(-t "$repo:$t"); done
+          docker buildx create --use --name promoter
+          docker buildx build --platform linux/amd64,linux/arm64 "${args[@]}" --output "type=image,push=$PUSH" \
+            --label "org.opencontainers.image.source=$GITHUB_SERVER_URL/$GITHUB_REPOSITORY" \
+            --label "org.opencontainers.image.version=$VERSION" \
+            --label "org.opencontainers.image.revision=$GITHUB_SHA" \
+            --metadata-file metadata.json -f build/Dockerfile build
+          echo "ref=$repo@$(jq -r '."containerimage.digest"' metadata.json)" >> "$GITHUB_OUTPUT"
+      - uses: sigstore/cosign-installer@881c63bd87e38389154debd8331404ce7ca8a3ab # v4.1.4
+        if: inputs.push
+        with:
+          cosign-release: v3.1.6
+      - name: Sign image
+        if: inputs.push
+        env:
+          REF: ${{ steps.build.outputs.ref }}
+        run: cosign sign --yes "$REF"
+      - uses: anchore/sbom-action/download-syft@dfcb83b97731532d72be422cbc51ee64adb6fd56 # v0.24.4
+        if: inputs.push && inputs.release-tag != ''
+      - name: Upload archives and SBOM to the release
+        if: inputs.push && inputs.release-tag != ''
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          IMPL: ${{ inputs.impl }}
+          REF: ${{ steps.build.outputs.ref }}
+          TAG: ${{ inputs.release-tag }}
+          VERSION: ${{ inputs.version }}
+        run: |
+          syft scan "registry:$REF" -o spdx-json="out/promoter-$IMPL-$VERSION.sbom.spdx.json"
+          gh release upload "$TAG" out/* --clobber --repo "$GITHUB_REPOSITORY"

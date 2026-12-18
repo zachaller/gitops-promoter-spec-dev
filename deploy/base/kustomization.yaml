@@ -1,0 +1,14 @@
+# Everything except the image: use deploy/overlays/go or deploy/overlays/rust.
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+namespace: promoter-system
+namePrefix: promoter-
+resources:
+  - ../../specs/crds
+  - namespace.yaml
+  - serviceaccount.yaml
+  - role.yaml
+  - rolebinding.yaml
+  - controllerconfiguration.yaml
+  - deployment.yaml
+  - service.yaml

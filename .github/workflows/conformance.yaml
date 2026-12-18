@@ -1,0 +1,92 @@
+# Runs the black-box conformance suite (conformance/) against one implementation. Called by ci.yaml and
+# release.yaml; can also be started by hand for any implementation in implementations/.
+name: conformance
+on:
+  workflow_call:
+    inputs:
+      impl:
+        description: Directory name under implementations/
+        type: string
+        required: true
+      ginkgo-args:
+        description: Extra Ginkgo flags, for example --focus=TimedCommitStatus
+        type: string
+        default: ""
+  workflow_dispatch:
+    inputs:
+      impl:
+        description: Directory name under implementations/
+        type: string
+        required: true
+        default: go
+      ginkgo-args:
+        description: Extra Ginkgo flags, for example --focus=TimedCommitStatus
+        type: string
+        default: ""
+
+permissions:
+  contents: read
+
+env:
+  GO_VERSION: "1.27.2"
+  RUST_VERSION: "1.97.0"
+
+defaults:
+  run:
+    shell: bash
+
+jobs:
+  suite:
+    name: Suite (${{ inputs.impl }})
+    runs-on: ubuntu-24.04
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
+        with:
+          go-version: ${{ env.GO_VERSION }}
+          cache-dependency-path: |
+            conformance/go.sum
+            implementations/go/go.sum
+      - name: Install Rust
+        if: hashFiles(format('implementations/{0}/Cargo.toml', inputs.impl)) != ''
+        run: |
+          rustup toolchain install "$RUST_VERSION" --profile minimal
+          rustup default "$RUST_VERSION"
+      - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        if: hashFiles(format('implementations/{0}/Cargo.toml', inputs.impl)) != ''
+        with:
+          path: |
+            ~/.cargo/registry
+            ~/.cargo/git
+            implementations/${{ inputs.impl }}/target
+          key: ${{ runner.os }}-cargo-release-${{ env.RUST_VERSION }}-${{ hashFiles(format('implementations/{0}/Cargo.lock', inputs.impl)) }}
+          restore-keys: |
+            ${{ runner.os }}-cargo-release-${{ env.RUST_VERSION }}-
+      - name: Build
+        env:
+          IMPL: ${{ inputs.impl }}
+        run: |
+          [[ -x "implementations/$IMPL/build.sh" && -x "implementations/$IMPL/run.sh" ]] \
+            || { echo "implementations/$IMPL needs an executable build.sh and run.sh"; exit 1; }
+          "implementations/$IMPL/build.sh"
+          make envtest scm-server
+      - name: Run the conformance suite
+        env:
+          IMPL: ${{ inputs.impl }}
+          GINKGO_ARGS: ${{ inputs.ginkgo-args }}
+          CONFORMANCE_LOG_DIR: ${{ runner.temp }}/conformance-logs
+        run: |
+          export KUBEBUILDER_ASSETS="$(bin/setup-envtest-* use 1.37.0 --bin-dir bin -p path)"
+          # Each Ginkgo process runs three API servers, the SCM server and the implementation.
+          CONFORMANCE_PROCS=2 CONFORMANCE_NETNS=0 conformance/run.sh "implementations/$IMPL/run.sh" $GINKGO_ARGS
+      - name: Upload logs
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: conformance-logs-${{ inputs.impl }}
+          path: ${{ runner.temp }}/conformance-logs
+          retention-days: 14
+          if-no-files-found: ignore

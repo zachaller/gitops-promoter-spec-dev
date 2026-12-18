@@ -1,0 +1,71 @@
+# One replica: the specs need no leader election (common.md C-9), and two copies with the same instance ID
+# would both act on every object. Run more installs side by side with different instance IDs instead.
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: controller
+  namespace: system
+  labels:
+    app.kubernetes.io/name: promoter
+    app.kubernetes.io/component: controller
+spec:
+  replicas: 1
+  strategy:
+    type: Recreate
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: promoter
+      app.kubernetes.io/component: controller
+  template:
+    metadata:
+      labels:
+        app.kubernetes.io/name: promoter
+        app.kubernetes.io/component: controller
+    spec:
+      serviceAccountName: controller
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 65532
+        runAsGroup: 65532
+        seccompProfile:
+          type: RuntimeDefault
+      containers:
+        - name: controller
+          # Replaced by the overlays (deploy/overlays/go, deploy/overlays/rust).
+          image: promoter:latest
+          env:
+            # The image's entrypoint writes a kubeconfig for the pod's service account (C-1, C-2).
+            - name: HOME
+              value: /tmp
+          ports:
+            - name: webhook
+              containerPort: 3333
+          # The webhook port opens only once start-up is done (common.md C-9).
+          readinessProbe:
+            tcpSocket:
+              port: webhook
+            periodSeconds: 5
+          livenessProbe:
+            tcpSocket:
+              port: webhook
+            initialDelaySeconds: 120
+            periodSeconds: 20
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities:
+              drop: ["ALL"]
+          resources:
+            requests:
+              cpu: 250m
+              memory: 256Mi
+            limits:
+              memory: 2Gi
+          volumeMounts:
+            - name: tmp
+              mountPath: /tmp
+      volumes:
+        # The generated kubeconfig and the local git working copies.
+        - name: tmp
+          emptyDir: {}
+      terminationGracePeriodSeconds: 30
