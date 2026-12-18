@@ -84,7 +84,8 @@ Makefile, a `deploy/overlays/<name>`, and a case for it in `.github/workflows/im
 - `ci.yaml` (pushes and pull requests to `main`): spec checks; lint, unit tests and build of each implementation;
   the conformance suite against each implementation; a kind smoke test of each image. On `main`, images tagged
   `main` and `sha-<commit>` are pushed.
-- `release.yaml` (tag `vX.Y.Z`): the conformance suite gates the release; then binaries for linux/amd64 and
+- `release.yaml` (push a tag `vX.Y.Z`, or publish a release with a new tag `vX.Y.Z` from the GitHub web page): the
+  conformance suite gates the release; then binaries for linux/amd64 and
   linux/arm64, signed multi-arch images (`:vX.Y.Z`, `:latest`), SBOMs, `install-<impl>.yaml` and a signed
   `checksums.txt` are published as a GitHub release.
 - `conformance.yaml` can be started by hand for one implementation.

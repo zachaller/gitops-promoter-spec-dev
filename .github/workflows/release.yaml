@@ -1,4 +1,4 @@
-# Release: push a tag vX.Y.Z on main. The conformance suite gates the release; then both implementations are built
+# Release: push a tag vX.Y.Z on main, or publish a release with a new tag vX.Y.Z from the GitHub web page. The conformance suite gates the release; then both implementations are built
 # for linux/amd64 and linux/arm64, their images pushed to ghcr.io/<owner>/<repo>/promoter-<impl>:vX.Y.Z (and
 # :latest) and signed, and a GitHub release is published with the binary archives, install manifests
 # (crds.yaml, install-<impl>.yaml), SBOMs, and a signed checksum file.
@@ -52,6 +52,12 @@ jobs:
           TAG: ${{ github.ref_name }}
         run: |
           make manifests VERSION="$TAG" IMG_REPO="ghcr.io/${GITHUB_REPOSITORY,,}"
+          # A release published from the GitHub web page creates the tag itself (and so starts this workflow):
+          # attach the assets to that release instead of creating a new one.
+          if gh release view "$TAG" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
+            gh release upload "$TAG" --clobber --repo "$GITHUB_REPOSITORY" dist/crds.yaml dist/install-*.yaml
+            exit 0
+          fi
           prerelease=()
           [[ "$TAG" == *-* ]] && prerelease=(--prerelease)
           gh release create "$TAG" --draft --verify-tag --generate-notes --title "$TAG" "${prerelease[@]}" \
