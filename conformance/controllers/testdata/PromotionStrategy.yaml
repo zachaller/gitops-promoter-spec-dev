@@ -1,0 +1,94 @@
+apiVersion: promoter.argoproj.io/v1alpha1
+kind: PromotionStrategy
+metadata:
+  name: example-promotion-strategy
+spec:
+  gitRepositoryRef:
+    name: example-git-repo
+  orderCommitStatusRef:
+    group: promoter.argoproj.io
+    kind: DependentsSuccessfulCommitStatus
+    name: example-dag
+  activeCommitStatuses:
+    - key: argocd-app-health
+  proposedCommitStatuses:
+    - key: security-scan
+  environments:
+    - branch: environment/dev
+    - branch: environment/test
+      dependsOn:
+        - environment/dev
+    - branch: environment/prod
+      autoMerge: false
+      dependsOn:
+        - environment/test
+      activeCommitStatuses:
+      - key: performance-test
+      proposedCommitStatuses:
+      - key: deployment-freeze
+  pullRequest:
+    labels:
+      expression: |
+        all(Status.Proposed.CommitStatuses, {.Phase == 'success'}) ? ['lgtm'] : []
+status:
+  observedGeneration: 123 # compare with metadata.generation to detect stale status
+  conditions:
+    # The Ready condition indicates that the resource has been successfully reconciled, when there is an error during
+    # reconciliation, the condition will be False with a reason of ReconciliationError. When we successfully reconcile the resource,
+    # the condition will be True with a reason of ReconciliationSuccess. The Ready condition is essentially a way to show reconciliation
+    # errors to the user. This condition exists on all resources that have reconciliation logic.
+    - type: Ready
+      lastTransitionTime: 2023-10-01T00:00:00Z
+      message: Reconciliation succeeded
+      reason: ReconciliationSuccess # ReconciliationSuccess, ReconciliationError, or ChangeTransferPolicyNotReady
+      status: "True" # "True," "False," or "Unknown"
+      observedGeneration: 123
+  environments:
+  - branch: environment/dev
+    # The proposed and active fields are pulled directly from the status of the environment's ChangeTransferPolicy resource.
+    proposed:
+      dry:
+        author: "Author Name <author@example.com>"
+        body: "Body of the commit message (i.e. excluding the subject line)"
+        commitTime: 2023-10-01T00:00:00Z
+        repoURL: "https://git.example.com/org/repo.git"
+        sha: "abcdef1234567890abcdef1234567890abcdef12"
+        subject: "chore: Example commit subject line"
+        references:
+          # An array of reference commits that where used to create the dry commit. This is used generally via CI systems to add tracing information to the commit.
+          # For example, in a code/deployment repo setup this could contain the commit from the code repo that triggered the deployment commit in the deployment repo.
+          - commit:
+              author: '"Zach Aller" <code@example.com>'
+              body: |-
+                Commit message of the code commit
+                
+                Signed-off-by: Author Name <author@example.com>
+              date: '2025-07-19T17:50:18Z'
+              repoURL: https://github.com/org/repo
+              sha: 9d5ccef278218dea4caa903bb6abb9ed974a1d90
+              subject: This change fixes a bug in the code
+      hydrated:
+        # The hydrated field contains the same fields as proposed.dry, but the contents correspond to a hydrated commit
+        # instead of a dry commit.
+      note:
+        # Dry SHA from the hydrator git note on the proposed hydrated commit (only drySha is populated today)
+        drySha: "abcdef1234567890abcdef1234567890abcdef12"
+      commitStatuses:
+        - key: example-key
+          phase: pending # pending, success, or failure
+          url: https://example.com/checks/example-key
+          description: Waiting for check
+    active:
+    # The active field contains the same fields as proposed.
+    pullRequest:
+      id: "848"
+      state: open # open, closed, merged, merged-or-closed, or unknown
+      url: https://github.com/org/repo/pull/848
+      prCreationTime: 2023-10-01T00:00:00Z
+    lastHealthyDryShas:
+    - sha: "abcdef1234567890abcdef1234567890abcdef12"
+      time: 2023-10-01T00:00:00Z
+  - branch: environment/test
+    # same fields as dev
+  - branch: environment/prod
+    # same fields as dev

@@ -1,0 +1,46 @@
+apiVersion: promoter.argoproj.io/v1alpha1
+kind: CommitStatus
+metadata:
+  name: example-commit-status
+  labels:
+    # This label is used to define the "key" of the commit status. The value is referenced via the `key` field in a
+    # PromotionStrategy's (or ChangeTransferPolicy's) `activeCommitStatuses` or `proposedCommitStatuses` field.
+    #
+    # CommitStatuses should be unique per key/sha combination. For example, there may be one CommitStatus with the key
+    # `example` for shas abc123 and def456, but there should not be two CommitStatuses with the key `example` for sha
+    # abc123.
+    promoter.argoproj.io/commit-status: example
+spec:
+  gitRepositoryRef:
+    name: example-git-repo
+  sha: abcdef1234567890abcdef1234567890abcdef12
+  # SCM status name; PromotionStrategy/ChangeTransferPolicy selectors reference this via key
+  name: argocd-app-health
+  description: Argo CD application `example-app` is healthy
+
+  # Can be pending, success, failure. Default is pending.
+  phase: success
+
+  # Optional URL to link to more information about the commit status.
+  url: https://argocd.example.com/applications/example-app
+
+  # Optional. Destinations for this status. Default is [scm], which posts it to the SCM.
+  # An empty list keeps it in Kubernetes only. Omitting the field uses the default.
+  publishTo:
+    - scm
+status:
+  observedGeneration: 123 # compare with metadata.generation to detect stale status
+  conditions:
+    # The Ready condition indicates that the resource has been successfully reconciled, when there is an error during
+    # reconciliation, the condition will be False with a reason of ReconciliationError. When we successfully reconcile the resource,
+    # the condition will be True with a reason of ReconciliationSuccess. The Ready condition is essentially a way to show reconciliation
+    # errors to the user. This condition exists on all resources that have reconciliation logic.
+    - type: Ready
+      lastTransitionTime: 2023-10-01T00:00:00Z
+      message: Reconciliation succeeded
+      reason: ReconciliationSuccess # ReconciliationSuccess or ReconciliationError
+      status: "True" # "True," "False," or "Unknown"
+      observedGeneration: 123
+  id: example-commit-status-id
+  phase: success # pending, success, or failure
+  sha: abcdef1234567890abcdef1234567890abcdef12

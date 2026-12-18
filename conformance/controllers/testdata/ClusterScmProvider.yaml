@@ -1,0 +1,46 @@
+apiVersion: promoter.argoproj.io/v1alpha1
+kind: ClusterScmProvider
+metadata:
+  name: example-cluster-scm-provider
+spec:
+  secretRef:
+    # Secret must be in the same namespace where the promoter is running
+    name: example-cluster-scm-provider-secret 
+
+  # You must specify either github, gitlab, forgejo, or bitbucketCloud. Multiple are provided here as examples.
+  # If you do not need to specify any sub-fields, just set the field to {}.
+
+  github:
+    domain: github.example.com # Optional, leave empty for default github.com
+    appID: 1234
+    installationID: 1234 # Optional, will query ListInstallations if not provided
+
+  gitlab:
+    domain: gitlab.com # Optional
+
+  forgejo:
+    domain: forgejo.example.com
+
+  bitbucketCloud:
+    domain: bitbucket.example.com # Optional, leave empty for default bitbucket.org
+
+  azureDevOps:
+    organization: example-org
+    domain: dev.azure.com # Optional
+    # Optional, authenticates with the controller's Azure workload identity instead of a secret. Omit secretRef and
+    # domain when set. Only supported on ClusterScmProvider. Use {} for the identity the webhook injects.
+    workloadIdentity:
+      clientID: 00000000-0000-0000-0000-000000000000 # Optional, defaults to AZURE_CLIENT_ID of the controller
+      tenantID: 00000000-0000-0000-0000-000000000000 # Optional, defaults to AZURE_TENANT_ID of the controller
+
+  gitea:
+    domain: gitea.example.com
+status:
+  observedGeneration: 123 # compare with metadata.generation to detect stale status
+  conditions:
+    - type: Ready
+      lastTransitionTime: 2023-10-01T00:00:00Z
+      message: Reconciliation succeeded
+      reason: ReconciliationSuccess # ReconciliationSuccess or ReconciliationError
+      status: "True"
+      observedGeneration: 123
