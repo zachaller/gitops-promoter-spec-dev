@@ -1,0 +1,26 @@
+[package]
+name = "promoter"
+edition.workspace = true
+version.workspace = true
+
+[[bin]]
+name = "promoter"
+path = "src/main.rs"
+
+[dependencies]
+promoter-core.workspace = true
+promoter-gitscm.workspace = true
+promoter-promotion.workspace = true
+promoter-pullrequest.workspace = true
+promoter-gates.workspace = true
+kube.workspace = true
+k8s-openapi.workspace = true
+tokio.workspace = true
+tokio-util.workspace = true
+futures.workspace = true
+serde.workspace = true
+serde_json.workspace = true
+async-trait.workspace = true
+chrono.workspace = true
+tracing.workspace = true
+tracing-subscriber.workspace = true

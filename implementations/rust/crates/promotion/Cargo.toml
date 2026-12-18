@@ -1,0 +1,16 @@
+[package]
+name = "promoter-promotion"
+edition.workspace = true
+version.workspace = true
+
+[dependencies]
+promoter-core.workspace = true
+kube.workspace = true
+k8s-openapi.workspace = true
+tokio.workspace = true
+futures.workspace = true
+serde.workspace = true
+serde_json.workspace = true
+async-trait.workspace = true
+chrono.workspace = true
+tracing.workspace = true

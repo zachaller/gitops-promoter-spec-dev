@@ -1,0 +1,56 @@
+[workspace]
+resolver = "2"
+members = [
+    "crates/core",
+    "crates/gitscm",
+    "crates/promotion",
+    "crates/pullrequest",
+    "crates/gates",
+    "crates/promoter",
+]
+
+[workspace.package]
+edition = "2021"
+version = "0.1.0"
+
+[workspace.dependencies]
+promoter-core = { path = "crates/core" }
+promoter-gitscm = { path = "crates/gitscm" }
+promoter-promotion = { path = "crates/promotion" }
+promoter-pullrequest = { path = "crates/pullrequest" }
+promoter-gates = { path = "crates/gates" }
+kube = { version = "=5.3.0", default-features = false, features = ["client", "rustls-tls", "ring", "runtime", "http-proxy"] }
+k8s-openapi = { version = "=0.29.0", features = ["v1_34"] }
+tokio = { version = "1", features = ["full"] }
+tokio-util = "0.7"
+futures = "0.3"
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+async-trait = "0.1"
+chrono = { version = "0.4", default-features = false, features = ["std", "clock", "serde"] }
+chrono-tz = "0.10"
+tracing = "0.1"
+tracing-subscriber = { version = "0.3", features = ["env-filter", "fmt"] }
+reqwest = { version = "0.12", default-features = false, features = ["rustls-tls-native-roots", "json"] }
+regex = "1"
+sha2 = "0.10"
+base64 = "0.22"
+rand = "0.9"
+hyper = { version = "1", features = ["server", "http1"] }
+hyper-util = { version = "0.1", features = ["tokio"] }
+http-body-util = "0.1"
+bytes = "1"
+percent-encoding = "2"
+url = "2"
+
+[profile.dev]
+debug = false
+incremental = true
+
+[profile.dev.package."*"]
+opt-level = 1
+
+[profile.release]
+debug = false
+incremental = false
+codegen-units = 16
