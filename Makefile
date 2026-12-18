@@ -120,8 +120,9 @@ image-%: ## Build the container image of an implementation for this machine (ima
 	docker build --build-arg TARGETARCH=$(GOARCH) -t $(IMG_REPO)/promoter-$*:$(VERSION) -f build/Dockerfile build
 
 .PHONY: manifests
-manifests: kustomize ## Render dist/install-<impl>.yaml for every implementation (image tag = VERSION).
+manifests: kustomize ## Render dist/crds.yaml and dist/install-<impl>.yaml for every implementation (image tag = VERSION).
 	mkdir -p dist
+	$(KUSTOMIZE) build specs/crds > dist/crds.yaml
 	for impl in $(IMPLS); do \
 	  tmp="$$(mktemp -d)"; cp -r deploy specs "$$tmp/"; \
 	  (cd "$$tmp/deploy/overlays/$$impl" && $(KUSTOMIZE) edit set image promoter=$(IMG_REPO)/promoter-$$impl:$(VERSION)); \
