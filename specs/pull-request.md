@@ -374,8 +374,8 @@ These describe how the original behaves where it is accidental or easy to miss. 
   SCM-70) and label operations.
 - **PR-95** *Call-count rules and the suite.* PR-10, PR-11, PR-15, PR-22, PR-28, PR-42, PR-84 and PR-94 limit which
   SCM operations an evaluation may call. They are MUST rules. The black-box suite does not count SCM calls: the
-  specs that do (labelled `fake-scm-only`) need the original's in-process fake provider and are skipped when the
-  suite runs against the SCM server, and the SCM server's request log (`GET /api/requests`) is not inspected. A
+  original's tests that do need its in-process fake provider and are not part of the suite, and the SCM server's
+  request log (`GET /api/requests`) is not inspected. A
   rewrite that breaks these rules can therefore pass the suite, but it is still wrong: the rules keep the
   promoter within SCM rate limits.
 
