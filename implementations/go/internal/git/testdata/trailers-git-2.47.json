@@ -1,0 +1,1245 @@
+{
+ "git": "2.47.3",
+ "cases": [
+  {
+   "message": "",
+   "onlyTrailers": "",
+   "add": [
+    {
+     "key": "Key",
+     "value": "v",
+     "result": "Key: v"
+    },
+    {
+     "key": "Pull-request-merge-time",
+     "value": "2026-01-02T03:04:05Z",
+     "result": "Pull-request-merge-time: 2026-01-02T03:04:05Z"
+    },
+    {
+     "key": "Key",
+     "value": "value",
+     "result": "Key: value"
+    },
+    {
+     "key": "key",
+     "value": "V",
+     "result": "key: V"
+    },
+    {
+     "key": "Key-longer",
+     "value": "v",
+     "result": "Key-longer: v"
+    }
+   ]
+  },
+  {
+   "message": "Title",
+   "onlyTrailers": "",
+   "add": [
+    {
+     "key": "Key",
+     "value": "v",
+     "result": "Title\n\nKey: v"
+    },
+    {
+     "key": "Pull-request-merge-time",
+     "value": "2026-01-02T03:04:05Z",
+     "result": "Title\n\nPull-request-merge-time: 2026-01-02T03:04:05Z"
+    },
+    {
+     "key": "Key",
+     "value": "value",
+     "result": "Title\n\nKey: value"
+    },
+    {
+     "key": "key",
+     "value": "V",
+     "result": "Title\n\nkey: V"
+    },
+    {
+     "key": "Key-longer",
+     "value": "v",
+     "result": "Title\n\nKey-longer: v"
+    }
+   ]
+  },
+  {
+   "message": "Title\n",
+   "onlyTrailers": "",
+   "add": [
+    {
+     "key": "Key",
+     "value": "v",
+     "result": "Title\n\nKey: v"
+    },
+    {
+     "key": "Pull-request-merge-time",
+     "value": "2026-01-02T03:04:05Z",
+     "result": "Title\n\nPull-request-merge-time: 2026-01-02T03:04:05Z"
+    },
+    {
+     "key": "Key",
+     "value": "value",
+     "result": "Title\n\nKey: value"
+    },
+    {
+     "key": "key",
+     "value": "V",
+     "result": "Title\n\nkey: V"
+    },
+    {
+     "key": "Key-longer",
+     "value": "v",
+     "result": "Title\n\nKey-longer: v"
+    }
+   ]
+  },
+  {
+   "message": "Title\n\nBody text\n",
+   "onlyTrailers": "",
+   "add": [
+    {
+     "key": "Key",
+     "value": "v",
+     "result": "Title\n\nBody text\n\nKey: v"
+    },
+    {
+     "key": "Pull-request-merge-time",
+     "value": "2026-01-02T03:04:05Z",
+     "result": "Title\n\nBody text\n\nPull-request-merge-time: 2026-01-02T03:04:05Z"
+    },
+    {
+     "key": "Key",
+     "value": "value",
+     "result": "Title\n\nBody text\n\nKey: value"
+    },
+    {
+     "key": "key",
+     "value": "V",
+     "result": "Title\n\nBody text\n\nkey: V"
+    },
+    {
+     "key": "Key-longer",
+     "value": "v",
+     "result": "Title\n\nBody text\n\nKey-longer: v"
+    }
+   ]
+  },
+  {
+   "message": "Title\n\nKey: value\n",
+   "onlyTrailers": "Key: value\n",
+   "add": [
+    {
+     "key": "Key",
+     "value": "v",
+     "result": "Title\n\nKey: value\nKey: v"
+    },
+    {
+     "key": "Pull-request-merge-time",
+     "value": "2026-01-02T03:04:05Z",
+     "result": "Title\n\nKey: value\nPull-request-merge-time: 2026-01-02T03:04:05Z"
+    },
+    {
+     "key": "Key",
+     "value": "value",
+     "result": "Title\n\nKey: value"
+    },
+    {
+     "key": "key",
+     "value": "V",
+     "result": "Title\n\nKey: value\nkey: V"
+    },
+    {
+     "key": "Key-longer",
+     "value": "v",
+     "result": "Title\n\nKey: value\nKey-longer: v"
+    }
+   ]
+  },
+  {
+   "message": "Key: value\n",
+   "onlyTrailers": "",
+   "add": [
+    {
+     "key": "Key",
+     "value": "v",
+     "result": "Key: value\n\nKey: v"
+    },
+    {
+     "key": "Pull-request-merge-time",
+     "value": "2026-01-02T03:04:05Z",
+     "result": "Key: value\n\nPull-request-merge-time: 2026-01-02T03:04:05Z"
+    },
+    {
+     "key": "Key",
+     "value": "value",
+     "result": "Key: value\n\nKey: value"
+    },
+    {
+     "key": "key",
+     "value": "V",
+     "result": "Key: value\n\nkey: V"
+    },
+    {
+     "key": "Key-longer",
+     "value": "v",
+     "result": "Key: value\n\nKey-longer: v"
+    }
+   ]
+  },
+  {
+   "message": "Key: value\n\nOther: x",
+   "onlyTrailers": "Other: x\n",
+   "add": [
+    {
+     "key": "Key",
+     "value": "v",
+     "result": "Key: value\n\nOther: x\nKey: v"
+    },
+    {
+     "key": "Pull-request-merge-time",
+     "value": "2026-01-02T03:04:05Z",
+     "result": "Key: value\n\nOther: x\nPull-request-merge-time: 2026-01-02T03:04:05Z"
+    },
+    {
+     "key": "Key",
+     "value": "value",
+     "result": "Key: value\n\nOther: x\nKey: value"
+    },
+    {
+     "key": "key",
+     "value": "V",
+     "result": "Key: value\n\nOther: x\nkey: V"
+    },
+    {
+     "key": "Key-longer",
+     "value": "v",
+     "result": "Key: value\n\nOther: x\nKey-longer: v"
+    }
+   ]
+  },
+  {
+   "message": "Title\n\nBody\n\nKey: value\nKey2: value2\nKey: again\n",
+   "onlyTrailers": "Key: value\nKey2: value2\nKey: again\n",
+   "add": [
+    {
+     "key": "Key",
+     "value": "v",
+     "result": "Title\n\nBody\n\nKey: value\nKey2: value2\nKey: again\nKey: v"
+    },
+    {
+     "key": "Pull-request-merge-time",
+     "value": "2026-01-02T03:04:05Z",
+     "result": "Title\n\nBody\n\nKey: value\nKey2: value2\nKey: again\nPull-request-merge-time: 2026-01-02T03:04:05Z"
+    },
+    {
+     "key": "Key",
+     "value": "value",
+     "result": "Title\n\nBody\n\nKey: value\nKey2: value2\nKey: again\nKey: value"
+    },
+    {
+     "key": "key",
+     "value": "V",
+     "result": "Title\n\nBody\n\nKey: value\nKey2: value2\nKey: again\nkey: V"
+    },
+    {
+     "key": "Key-longer",
+     "value": "v",
+     "result": "Title\n\nBody\n\nKey: value\nKey2: value2\nKey: again\nKey-longer: v"
+    }
+   ]
+  },
+  {
+   "message": "Title\n\nBody\n\nKey: value\nnot a trailer\n",
+   "onlyTrailers": "",
+   "add": [
+    {
+     "key": "Key",
+     "value": "v",
+     "result": "Title\n\nBody\n\nKey: value\nnot a trailer\n\nKey: v"
+    },
+    {
+     "key": "Pull-request-merge-time",
+     "value": "2026-01-02T03:04:05Z",
+     "result": "Title\n\nBody\n\nKey: value\nnot a trailer\n\nPull-request-merge-time: 2026-01-02T03:04:05Z"
+    },
+    {
+     "key": "Key",
+     "value": "value",
+     "result": "Title\n\nBody\n\nKey: value\nnot a trailer\n\nKey: value"
+    },
+    {
+     "key": "key",
+     "value": "V",
+     "result": "Title\n\nBody\n\nKey: value\nnot a trailer\n\nkey: V"
+    },
+    {
+     "key": "Key-longer",
+     "value": "v",
+     "result": "Title\n\nBody\n\nKey: value\nnot a trailer\n\nKey-longer: v"
+    }
+   ]
+  },
+  {
+   "message": "Title\n\nBody\n\nSigned-off-by: A <a@b>\nnot a trailer\nfoo bar\n",
+   "onlyTrailers": "Signed-off-by: A <a@b>\n",
+   "add": [
+    {
+     "key": "Key",
+     "value": "v",
+     "result": "Title\n\nBody\n\nSigned-off-by: A <a@b>\nnot a trailer\nfoo bar\nKey: v"
+    },
+    {
+     "key": "Pull-request-merge-time",
+     "value": "2026-01-02T03:04:05Z",
+     "result": "Title\n\nBody\n\nSigned-off-by: A <a@b>\nnot a trailer\nfoo bar\nPull-request-merge-time: 2026-01-02T03:04:05Z"
+    },
+    {
+     "key": "Key",
+     "value": "value",
+     "result": "Title\n\nBody\n\nSigned-off-by: A <a@b>\nnot a trailer\nfoo bar\nKey: value"
+    },
+    {
+     "key": "key",
+     "value": "V",
+     "result": "Title\n\nBody\n\nSigned-off-by: A <a@b>\nnot a trailer\nfoo bar\nkey: V"
+    },
+    {
+     "key": "Key-longer",
+     "value": "v",
+     "result": "Title\n\nBody\n\nSigned-off-by: A <a@b>\nnot a trailer\nfoo bar\nKey-longer: v"
+    }
+   ]
+  },
+  {
+   "message": "Title\n\nBody\n\nSigned-off-by: A <a@b>\nnot a trailer\nfoo bar\nmore\nmore2\n",
+   "onlyTrailers": "",
+   "add": [
+    {
+     "key": "Key",
+     "value": "v",
+     "result": "Title\n\nBody\n\nSigned-off-by: A <a@b>\nnot a trailer\nfoo bar\nmore\nmore2\n\nKey: v"
+    },
+    {
+     "key": "Pull-request-merge-time",
+     "value": "2026-01-02T03:04:05Z",
+     "result": "Title\n\nBody\n\nSigned-off-by: A <a@b>\nnot a trailer\nfoo bar\nmore\nmore2\n\nPull-request-merge-time: 2026-01-02T03:04:05Z"
+    },
+    {
+     "key": "Key",
+     "value": "value",
+     "result": "Title\n\nBody\n\nSigned-off-by: A <a@b>\nnot a trailer\nfoo bar\nmore\nmore2\n\nKey: value"
+    },
+    {
+     "key": "key",
+     "value": "V",
+     "result": "Title\n\nBody\n\nSigned-off-by: A <a@b>\nnot a trailer\nfoo bar\nmore\nmore2\n\nkey: V"
+    },
+    {
+     "key": "Key-longer",
+     "value": "v",
+     "result": "Title\n\nBody\n\nSigned-off-by: A <a@b>\nnot a trailer\nfoo bar\nmore\nmore2\n\nKey-longer: v"
+    }
+   ]
+  },
+  {
+   "message": "Title\n\nKey: value\n  continued: here\n",
+   "onlyTrailers": "Key: value\n  continued: here\n",
+   "add": [
+    {
+     "key": "Key",
+     "value": "v",
+     "result": "Title\n\nKey: value\n  continued: here\nKey: v"
+    },
+    {
+     "key": "Pull-request-merge-time",
+     "value": "2026-01-02T03:04:05Z",
+     "result": "Title\n\nKey: value\n  continued: here\nPull-request-merge-time: 2026-01-02T03:04:05Z"
+    },
+    {
+     "key": "Key",
+     "value": "value",
+     "result": "Title\n\nKey: value\n  continued: here\nKey: value"
+    },
+    {
+     "key": "key",
+     "value": "V",
+     "result": "Title\n\nKey: value\n  continued: here\nkey: V"
+    },
+    {
+     "key": "Key-longer",
+     "value": "v",
+     "result": "Title\n\nKey: value\n  continued: here\nKey-longer: v"
+    }
+   ]
+  },
+  {
+   "message": "Title\n\nKey: value\n  continued\nNext: v\n",
+   "onlyTrailers": "Key: value\n  continued\nNext: v\n",
+   "add": [
+    {
+     "key": "Key",
+     "value": "v",
+     "result": "Title\n\nKey: value\n  continued\nNext: v\nKey: v"
+    },
+    {
+     "key": "Pull-request-merge-time",
+     "value": "2026-01-02T03:04:05Z",
+     "result": "Title\n\nKey: value\n  continued\nNext: v\nPull-request-merge-time: 2026-01-02T03:04:05Z"
+    },
+    {
+     "key": "Key",
+     "value": "value",
+     "result": "Title\n\nKey: value\n  continued\nNext: v\nKey: value"
+    },
+    {
+     "key": "key",
+     "value": "V",
+     "result": "Title\n\nKey: value\n  continued\nNext: v\nkey: V"
+    },
+    {
+     "key": "Key-longer",
+     "value": "v",
+     "result": "Title\n\nKey: value\n  continued\nNext: v\nKey-longer: v"
+    }
+   ]
+  },
+  {
+   "message": "Title\n\nKey:value\nKey2 :  spaced  \n",
+   "onlyTrailers": "Key: value\nKey2: spaced\n",
+   "add": [
+    {
+     "key": "Key",
+     "value": "v",
+     "result": "Title\n\nKey: value\nKey2: spaced\nKey: v"
+    },
+    {
+     "key": "Pull-request-merge-time",
+     "value": "2026-01-02T03:04:05Z",
+     "result": "Title\n\nKey: value\nKey2: spaced\nPull-request-merge-time: 2026-01-02T03:04:05Z"
+    },
+    {
+     "key": "Key",
+     "value": "value",
+     "result": "Title\n\nKey: value\nKey2: spaced\nKey: value"
+    },
+    {
+     "key": "key",
+     "value": "V",
+     "result": "Title\n\nKey: value\nKey2: spaced\nkey: V"
+    },
+    {
+     "key": "Key-longer",
+     "value": "v",
+     "result": "Title\n\nKey: value\nKey2: spaced\nKey-longer: v"
+    }
+   ]
+  },
+  {
+   "message": "Title\n\nKey: value\n\n\n",
+   "onlyTrailers": "Key: value\n",
+   "add": [
+    {
+     "key": "Key",
+     "value": "v",
+     "result": "Title\n\nKey: value\nKey: v"
+    },
+    {
+     "key": "Pull-request-merge-time",
+     "value": "2026-01-02T03:04:05Z",
+     "result": "Title\n\nKey: value\nPull-request-merge-time: 2026-01-02T03:04:05Z"
+    },
+    {
+     "key": "Key",
+     "value": "value",
+     "result": "Title\n\nKey: value"
+    },
+    {
+     "key": "key",
+     "value": "V",
+     "result": "Title\n\nKey: value\nkey: V"
+    },
+    {
+     "key": "Key-longer",
+     "value": "v",
+     "result": "Title\n\nKey: value\nKey-longer: v"
+    }
+   ]
+  },
+  {
+   "message": "Title\n\nKey: value\n# comment\n",
+   "onlyTrailers": "Key: value\n",
+   "add": [
+    {
+     "key": "Key",
+     "value": "v",
+     "result": "Title\n\nKey: value\nKey: v\n# comment"
+    },
+    {
+     "key": "Pull-request-merge-time",
+     "value": "2026-01-02T03:04:05Z",
+     "result": "Title\n\nKey: value\nPull-request-merge-time: 2026-01-02T03:04:05Z\n# comment"
+    },
+    {
+     "key": "Key",
+     "value": "value",
+     "result": "Title\n\nKey: value\n# comment"
+    },
+    {
+     "key": "key",
+     "value": "V",
+     "result": "Title\n\nKey: value\nkey: V\n# comment"
+    },
+    {
+     "key": "Key-longer",
+     "value": "v",
+     "result": "Title\n\nKey: value\nKey-longer: v\n# comment"
+    }
+   ]
+  },
+  {
+   "message": "Title\n\n# comment\nKey: value\n",
+   "onlyTrailers": "Key: value\n",
+   "add": [
+    {
+     "key": "Key",
+     "value": "v",
+     "result": "Title\n\nKey: value\nKey: v"
+    },
+    {
+     "key": "Pull-request-merge-time",
+     "value": "2026-01-02T03:04:05Z",
+     "result": "Title\n\nKey: value\nPull-request-merge-time: 2026-01-02T03:04:05Z"
+    },
+    {
+     "key": "Key",
+     "value": "value",
+     "result": "Title\n\nKey: value"
+    },
+    {
+     "key": "key",
+     "value": "V",
+     "result": "Title\n\nKey: value\nkey: V"
+    },
+    {
+     "key": "Key-longer",
+     "value": "v",
+     "result": "Title\n\nKey: value\nKey-longer: v"
+    }
+   ]
+  },
+  {
+   "message": "Title\n\nKey: value\n---\npatch: x\n",
+   "onlyTrailers": "Key: value\n",
+   "add": [
+    {
+     "key": "Key",
+     "value": "v",
+     "result": "Title\n\nKey: value\nKey: v\n---\npatch: x"
+    },
+    {
+     "key": "Pull-request-merge-time",
+     "value": "2026-01-02T03:04:05Z",
+     "result": "Title\n\nKey: value\nPull-request-merge-time: 2026-01-02T03:04:05Z\n---\npatch: x"
+    },
+    {
+     "key": "Key",
+     "value": "value",
+     "result": "Title\n\nKey: value\n---\npatch: x"
+    },
+    {
+     "key": "key",
+     "value": "V",
+     "result": "Title\n\nKey: value\nkey: V\n---\npatch: x"
+    },
+    {
+     "key": "Key-longer",
+     "value": "v",
+     "result": "Title\n\nKey: value\nKey-longer: v\n---\npatch: x"
+    }
+   ]
+  },
+  {
+   "message": "Title\n---\n\nKey: value\n",
+   "onlyTrailers": "",
+   "add": [
+    {
+     "key": "Key",
+     "value": "v",
+     "result": "Title\n\nKey: v\n---\n\nKey: value"
+    },
+    {
+     "key": "Pull-request-merge-time",
+     "value": "2026-01-02T03:04:05Z",
+     "result": "Title\n\nPull-request-merge-time: 2026-01-02T03:04:05Z\n---\n\nKey: value"
+    },
+    {
+     "key": "Key",
+     "value": "value",
+     "result": "Title\n\nKey: value\n---\n\nKey: value"
+    },
+    {
+     "key": "key",
+     "value": "V",
+     "result": "Title\n\nkey: V\n---\n\nKey: value"
+    },
+    {
+     "key": "Key-longer",
+     "value": "v",
+     "result": "Title\n\nKey-longer: v\n---\n\nKey: value"
+    }
+   ]
+  },
+  {
+   "message": "Title\n\nhttp://example.com: no\n",
+   "onlyTrailers": "http: //example.com: no\n",
+   "add": [
+    {
+     "key": "Key",
+     "value": "v",
+     "result": "Title\n\nhttp: //example.com: no\nKey: v"
+    },
+    {
+     "key": "Pull-request-merge-time",
+     "value": "2026-01-02T03:04:05Z",
+     "result": "Title\n\nhttp: //example.com: no\nPull-request-merge-time: 2026-01-02T03:04:05Z"
+    },
+    {
+     "key": "Key",
+     "value": "value",
+     "result": "Title\n\nhttp: //example.com: no\nKey: value"
+    },
+    {
+     "key": "key",
+     "value": "V",
+     "result": "Title\n\nhttp: //example.com: no\nkey: V"
+    },
+    {
+     "key": "Key-longer",
+     "value": "v",
+     "result": "Title\n\nhttp: //example.com: no\nKey-longer: v"
+    }
+   ]
+  },
+  {
+   "message": "Title\n\nKey with space: v\n",
+   "onlyTrailers": "",
+   "add": [
+    {
+     "key": "Key",
+     "value": "v",
+     "result": "Title\n\nKey with space: v\n\nKey: v"
+    },
+    {
+     "key": "Pull-request-merge-time",
+     "value": "2026-01-02T03:04:05Z",
+     "result": "Title\n\nKey with space: v\n\nPull-request-merge-time: 2026-01-02T03:04:05Z"
+    },
+    {
+     "key": "Key",
+     "value": "value",
+     "result": "Title\n\nKey with space: v\n\nKey: value"
+    },
+    {
+     "key": "key",
+     "value": "V",
+     "result": "Title\n\nKey with space: v\n\nkey: V"
+    },
+    {
+     "key": "Key-longer",
+     "value": "v",
+     "result": "Title\n\nKey with space: v\n\nKey-longer: v"
+    }
+   ]
+  },
+  {
+   "message": "Title\n\nK-e-y: v\nK_e: v\n",
+   "onlyTrailers": "",
+   "add": [
+    {
+     "key": "Key",
+     "value": "v",
+     "result": "Title\n\nK-e-y: v\nK_e: v\n\nKey: v"
+    },
+    {
+     "key": "Pull-request-merge-time",
+     "value": "2026-01-02T03:04:05Z",
+     "result": "Title\n\nK-e-y: v\nK_e: v\n\nPull-request-merge-time: 2026-01-02T03:04:05Z"
+    },
+    {
+     "key": "Key",
+     "value": "value",
+     "result": "Title\n\nK-e-y: v\nK_e: v\n\nKey: value"
+    },
+    {
+     "key": "key",
+     "value": "V",
+     "result": "Title\n\nK-e-y: v\nK_e: v\n\nkey: V"
+    },
+    {
+     "key": "Key-longer",
+     "value": "v",
+     "result": "Title\n\nK-e-y: v\nK_e: v\n\nKey-longer: v"
+    }
+   ]
+  },
+  {
+   "message": "Title\n\n: v\n",
+   "onlyTrailers": "",
+   "add": [
+    {
+     "key": "Key",
+     "value": "v",
+     "result": "Title\n\n: v\n\nKey: v"
+    },
+    {
+     "key": "Pull-request-merge-time",
+     "value": "2026-01-02T03:04:05Z",
+     "result": "Title\n\n: v\n\nPull-request-merge-time: 2026-01-02T03:04:05Z"
+    },
+    {
+     "key": "Key",
+     "value": "value",
+     "result": "Title\n\n: v\n\nKey: value"
+    },
+    {
+     "key": "key",
+     "value": "V",
+     "result": "Title\n\n: v\n\nkey: V"
+    },
+    {
+     "key": "Key-longer",
+     "value": "v",
+     "result": "Title\n\n: v\n\nKey-longer: v"
+    }
+   ]
+  },
+  {
+   "message": "Title\n\nKey: v\r\nKey2: w\r\n",
+   "onlyTrailers": "Key: v\nKey2: w\n",
+   "add": [
+    {
+     "key": "Key",
+     "value": "v",
+     "result": "Title\n\nKey: v\nKey2: w\nKey: v"
+    },
+    {
+     "key": "Pull-request-merge-time",
+     "value": "2026-01-02T03:04:05Z",
+     "result": "Title\n\nKey: v\nKey2: w\nPull-request-merge-time: 2026-01-02T03:04:05Z"
+    },
+    {
+     "key": "Key",
+     "value": "value",
+     "result": "Title\n\nKey: v\nKey2: w\nKey: value"
+    },
+    {
+     "key": "key",
+     "value": "V",
+     "result": "Title\n\nKey: v\nKey2: w\nkey: V"
+    },
+    {
+     "key": "Key-longer",
+     "value": "v",
+     "result": "Title\n\nKey: v\nKey2: w\nKey-longer: v"
+    }
+   ]
+  },
+  {
+   "message": "Merge environment/development into environment/development-next (ours)\n",
+   "onlyTrailers": "",
+   "add": [
+    {
+     "key": "Key",
+     "value": "v",
+     "result": "Merge environment/development into environment/development-next (ours)\n\nKey: v"
+    },
+    {
+     "key": "Pull-request-merge-time",
+     "value": "2026-01-02T03:04:05Z",
+     "result": "Merge environment/development into environment/development-next (ours)\n\nPull-request-merge-time: 2026-01-02T03:04:05Z"
+    },
+    {
+     "key": "Key",
+     "value": "value",
+     "result": "Merge environment/development into environment/development-next (ours)\n\nKey: value"
+    },
+    {
+     "key": "key",
+     "value": "V",
+     "result": "Merge environment/development into environment/development-next (ours)\n\nkey: V"
+    },
+    {
+     "key": "Key-longer",
+     "value": "v",
+     "result": "Merge environment/development into environment/development-next (ours)\n\nKey-longer: v"
+    }
+   ]
+  },
+  {
+   "message": "Restore environment/production to abcdef1\n\nPull-request-id: 42\nSha-dry-proposed: abc\nPromoter-restored-from: abcdef1234\n",
+   "onlyTrailers": "Pull-request-id: 42\nSha-dry-proposed: abc\nPromoter-restored-from: abcdef1234\n",
+   "add": [
+    {
+     "key": "Key",
+     "value": "v",
+     "result": "Restore environment/production to abcdef1\n\nPull-request-id: 42\nSha-dry-proposed: abc\nPromoter-restored-from: abcdef1234\nKey: v"
+    },
+    {
+     "key": "Pull-request-merge-time",
+     "value": "2026-01-02T03:04:05Z",
+     "result": "Restore environment/production to abcdef1\n\nPull-request-id: 42\nSha-dry-proposed: abc\nPromoter-restored-from: abcdef1234\nPull-request-merge-time: 2026-01-02T03:04:05Z"
+    },
+    {
+     "key": "Key",
+     "value": "value",
+     "result": "Restore environment/production to abcdef1\n\nPull-request-id: 42\nSha-dry-proposed: abc\nPromoter-restored-from: abcdef1234\nKey: value"
+    },
+    {
+     "key": "key",
+     "value": "V",
+     "result": "Restore environment/production to abcdef1\n\nPull-request-id: 42\nSha-dry-proposed: abc\nPromoter-restored-from: abcdef1234\nkey: V"
+    },
+    {
+     "key": "Key-longer",
+     "value": "v",
+     "result": "Restore environment/production to abcdef1\n\nPull-request-id: 42\nSha-dry-proposed: abc\nPromoter-restored-from: abcdef1234\nKey-longer: v"
+    }
+   ]
+  },
+  {
+   "message": "Promote abc\n\nThis PR is promoting\n\nSha-dry-active: 1\nSha-dry-proposed: 2\nCommit-status-active-argocd-phase: success\nCommit-status-active-argocd-url: https://x/y?a=b:c\nPull-request-merge-time: 2026-01-02T03:04:05Z\n",
+   "onlyTrailers": "Sha-dry-active: 1\nSha-dry-proposed: 2\nCommit-status-active-argocd-phase: success\nCommit-status-active-argocd-url: https://x/y?a=b:c\nPull-request-merge-time: 2026-01-02T03:04:05Z\n",
+   "add": [
+    {
+     "key": "Key",
+     "value": "v",
+     "result": "Promote abc\n\nThis PR is promoting\n\nSha-dry-active: 1\nSha-dry-proposed: 2\nCommit-status-active-argocd-phase: success\nCommit-status-active-argocd-url: https://x/y?a=b:c\nPull-request-merge-time: 2026-01-02T03:04:05Z\nKey: v"
+    },
+    {
+     "key": "Pull-request-merge-time",
+     "value": "2026-01-02T03:04:05Z",
+     "result": "Promote abc\n\nThis PR is promoting\n\nSha-dry-active: 1\nSha-dry-proposed: 2\nCommit-status-active-argocd-phase: success\nCommit-status-active-argocd-url: https://x/y?a=b:c\nPull-request-merge-time: 2026-01-02T03:04:05Z"
+    },
+    {
+     "key": "Key",
+     "value": "value",
+     "result": "Promote abc\n\nThis PR is promoting\n\nSha-dry-active: 1\nSha-dry-proposed: 2\nCommit-status-active-argocd-phase: success\nCommit-status-active-argocd-url: https://x/y?a=b:c\nPull-request-merge-time: 2026-01-02T03:04:05Z\nKey: value"
+    },
+    {
+     "key": "key",
+     "value": "V",
+     "result": "Promote abc\n\nThis PR is promoting\n\nSha-dry-active: 1\nSha-dry-proposed: 2\nCommit-status-active-argocd-phase: success\nCommit-status-active-argocd-url: https://x/y?a=b:c\nPull-request-merge-time: 2026-01-02T03:04:05Z\nkey: V"
+    },
+    {
+     "key": "Key-longer",
+     "value": "v",
+     "result": "Promote abc\n\nThis PR is promoting\n\nSha-dry-active: 1\nSha-dry-proposed: 2\nCommit-status-active-argocd-phase: success\nCommit-status-active-argocd-url: https://x/y?a=b:c\nPull-request-merge-time: 2026-01-02T03:04:05Z\nKey-longer: v"
+    }
+   ]
+  },
+  {
+   "message": "Title\n\n   \n\nKey: v\n",
+   "onlyTrailers": "Key: v\n",
+   "add": [
+    {
+     "key": "Key",
+     "value": "v",
+     "result": "Title\n\n   \n\nKey: v"
+    },
+    {
+     "key": "Pull-request-merge-time",
+     "value": "2026-01-02T03:04:05Z",
+     "result": "Title\n\n   \n\nKey: v\nPull-request-merge-time: 2026-01-02T03:04:05Z"
+    },
+    {
+     "key": "Key",
+     "value": "value",
+     "result": "Title\n\n   \n\nKey: v\nKey: value"
+    },
+    {
+     "key": "key",
+     "value": "V",
+     "result": "Title\n\n   \n\nKey: v"
+    },
+    {
+     "key": "Key-longer",
+     "value": "v",
+     "result": "Title\n\n   \n\nKey: v"
+    }
+   ]
+  },
+  {
+   "message": "Title\nline2\nKey: v\n",
+   "onlyTrailers": "",
+   "add": [
+    {
+     "key": "Key",
+     "value": "v",
+     "result": "Title\nline2\nKey: v\n\nKey: v"
+    },
+    {
+     "key": "Pull-request-merge-time",
+     "value": "2026-01-02T03:04:05Z",
+     "result": "Title\nline2\nKey: v\n\nPull-request-merge-time: 2026-01-02T03:04:05Z"
+    },
+    {
+     "key": "Key",
+     "value": "value",
+     "result": "Title\nline2\nKey: v\n\nKey: value"
+    },
+    {
+     "key": "key",
+     "value": "V",
+     "result": "Title\nline2\nKey: v\n\nkey: V"
+    },
+    {
+     "key": "Key-longer",
+     "value": "v",
+     "result": "Title\nline2\nKey: v\n\nKey-longer: v"
+    }
+   ]
+  },
+  {
+   "message": "\n\nKey: v\n",
+   "onlyTrailers": "Key: v\n",
+   "add": [
+    {
+     "key": "Key",
+     "value": "v",
+     "result": "Key: v"
+    },
+    {
+     "key": "Pull-request-merge-time",
+     "value": "2026-01-02T03:04:05Z",
+     "result": "Key: v\nPull-request-merge-time: 2026-01-02T03:04:05Z"
+    },
+    {
+     "key": "Key",
+     "value": "value",
+     "result": "Key: v\nKey: value"
+    },
+    {
+     "key": "key",
+     "value": "V",
+     "result": "Key: v"
+    },
+    {
+     "key": "Key-longer",
+     "value": "v",
+     "result": "Key: v"
+    }
+   ]
+  },
+  {
+   "message": "Title\n\nConflicts:\n\tfile\n",
+   "onlyTrailers": "",
+   "add": [
+    {
+     "key": "Key",
+     "value": "v",
+     "result": "Title\n\nKey: v\n\nConflicts:\n\tfile"
+    },
+    {
+     "key": "Pull-request-merge-time",
+     "value": "2026-01-02T03:04:05Z",
+     "result": "Title\n\nPull-request-merge-time: 2026-01-02T03:04:05Z\n\nConflicts:\n\tfile"
+    },
+    {
+     "key": "Key",
+     "value": "value",
+     "result": "Title\n\nKey: value\n\nConflicts:\n\tfile"
+    },
+    {
+     "key": "key",
+     "value": "V",
+     "result": "Title\n\nkey: V\n\nConflicts:\n\tfile"
+    },
+    {
+     "key": "Key-longer",
+     "value": "v",
+     "result": "Title\n\nKey-longer: v\n\nConflicts:\n\tfile"
+    }
+   ]
+  },
+  {
+   "message": "Title\n\nKey: v\nConflicts:\n\tfile\n",
+   "onlyTrailers": "Key: v\n",
+   "add": [
+    {
+     "key": "Key",
+     "value": "v",
+     "result": "Title\n\nKey: v\nConflicts:\n\tfile"
+    },
+    {
+     "key": "Pull-request-merge-time",
+     "value": "2026-01-02T03:04:05Z",
+     "result": "Title\n\nKey: v\nPull-request-merge-time: 2026-01-02T03:04:05Z\nConflicts:\n\tfile"
+    },
+    {
+     "key": "Key",
+     "value": "value",
+     "result": "Title\n\nKey: v\nKey: value\nConflicts:\n\tfile"
+    },
+    {
+     "key": "key",
+     "value": "V",
+     "result": "Title\n\nKey: v\nConflicts:\n\tfile"
+    },
+    {
+     "key": "Key-longer",
+     "value": "v",
+     "result": "Title\n\nKey: v\nConflicts:\n\tfile"
+    }
+   ]
+  },
+  {
+   "message": "Title\n\nKey: v\n# ------------------------ >8 ------------------------\nOther: x\n",
+   "onlyTrailers": "Key: v\n",
+   "add": [
+    {
+     "key": "Key",
+     "value": "v",
+     "result": "Title\n\nKey: v\n# ------------------------ >8 ------------------------\nOther: x"
+    },
+    {
+     "key": "Pull-request-merge-time",
+     "value": "2026-01-02T03:04:05Z",
+     "result": "Title\n\nKey: v\nPull-request-merge-time: 2026-01-02T03:04:05Z\n# ------------------------ >8 ------------------------\nOther: x"
+    },
+    {
+     "key": "Key",
+     "value": "value",
+     "result": "Title\n\nKey: v\nKey: value\n# ------------------------ >8 ------------------------\nOther: x"
+    },
+    {
+     "key": "key",
+     "value": "V",
+     "result": "Title\n\nKey: v\n# ------------------------ >8 ------------------------\nOther: x"
+    },
+    {
+     "key": "Key-longer",
+     "value": "v",
+     "result": "Title\n\nKey: v\n# ------------------------ >8 ------------------------\nOther: x"
+    }
+   ]
+  },
+  {
+   "message": "Title\n\n(cherry picked from commit abc)\nfoo\nbar\nbaz\n",
+   "onlyTrailers": "",
+   "add": [
+    {
+     "key": "Key",
+     "value": "v",
+     "result": "Title\n\n(cherry picked from commit abc)\nfoo\nbar\nbaz\nKey: v"
+    },
+    {
+     "key": "Pull-request-merge-time",
+     "value": "2026-01-02T03:04:05Z",
+     "result": "Title\n\n(cherry picked from commit abc)\nfoo\nbar\nbaz\nPull-request-merge-time: 2026-01-02T03:04:05Z"
+    },
+    {
+     "key": "Key",
+     "value": "value",
+     "result": "Title\n\n(cherry picked from commit abc)\nfoo\nbar\nbaz\nKey: value"
+    },
+    {
+     "key": "key",
+     "value": "V",
+     "result": "Title\n\n(cherry picked from commit abc)\nfoo\nbar\nbaz\nkey: V"
+    },
+    {
+     "key": "Key-longer",
+     "value": "v",
+     "result": "Title\n\n(cherry picked from commit abc)\nfoo\nbar\nbaz\nKey-longer: v"
+    }
+   ]
+  },
+  {
+   "message": "Title\n\nKey: v\n\tcont1\n\tcont2: x\n",
+   "onlyTrailers": "Key: v\n\tcont1\n\tcont2: x\n",
+   "add": [
+    {
+     "key": "Key",
+     "value": "v",
+     "result": "Title\n\nKey: v\n\tcont1\n\tcont2: x\nKey: v"
+    },
+    {
+     "key": "Pull-request-merge-time",
+     "value": "2026-01-02T03:04:05Z",
+     "result": "Title\n\nKey: v\n\tcont1\n\tcont2: x\nPull-request-merge-time: 2026-01-02T03:04:05Z"
+    },
+    {
+     "key": "Key",
+     "value": "value",
+     "result": "Title\n\nKey: v\n\tcont1\n\tcont2: x\nKey: value"
+    },
+    {
+     "key": "key",
+     "value": "V",
+     "result": "Title\n\nKey: v\n\tcont1\n\tcont2: x\nkey: V"
+    },
+    {
+     "key": "Key-longer",
+     "value": "v",
+     "result": "Title\n\nKey: v\n\tcont1\n\tcont2: x\nKey-longer: v"
+    }
+   ]
+  },
+  {
+   "message": "Title\n\n  Key: v\n",
+   "onlyTrailers": "",
+   "add": [
+    {
+     "key": "Key",
+     "value": "v",
+     "result": "Title\n\n  Key: v\n\nKey: v"
+    },
+    {
+     "key": "Pull-request-merge-time",
+     "value": "2026-01-02T03:04:05Z",
+     "result": "Title\n\n  Key: v\n\nPull-request-merge-time: 2026-01-02T03:04:05Z"
+    },
+    {
+     "key": "Key",
+     "value": "value",
+     "result": "Title\n\n  Key: v\n\nKey: value"
+    },
+    {
+     "key": "key",
+     "value": "V",
+     "result": "Title\n\n  Key: v\n\nkey: V"
+    },
+    {
+     "key": "Key-longer",
+     "value": "v",
+     "result": "Title\n\n  Key: v\n\nKey-longer: v"
+    }
+   ]
+  },
+  {
+   "message": "Title\n\nKey: v\nKey: v\n",
+   "onlyTrailers": "Key: v\nKey: v\n",
+   "add": [
+    {
+     "key": "Key",
+     "value": "v",
+     "result": "Title\n\nKey: v\nKey: v"
+    },
+    {
+     "key": "Pull-request-merge-time",
+     "value": "2026-01-02T03:04:05Z",
+     "result": "Title\n\nKey: v\nKey: v\nPull-request-merge-time: 2026-01-02T03:04:05Z"
+    },
+    {
+     "key": "Key",
+     "value": "value",
+     "result": "Title\n\nKey: v\nKey: v\nKey: value"
+    },
+    {
+     "key": "key",
+     "value": "V",
+     "result": "Title\n\nKey: v\nKey: v"
+    },
+    {
+     "key": "Key-longer",
+     "value": "v",
+     "result": "Title\n\nKey: v\nKey: v"
+    }
+   ]
+  },
+  {
+   "message": "Title\n\nPull-request-merge-time: 2026-01-02T03:04:05Z\n",
+   "onlyTrailers": "Pull-request-merge-time: 2026-01-02T03:04:05Z\n",
+   "add": [
+    {
+     "key": "Key",
+     "value": "v",
+     "result": "Title\n\nPull-request-merge-time: 2026-01-02T03:04:05Z\nKey: v"
+    },
+    {
+     "key": "Pull-request-merge-time",
+     "value": "2026-01-02T03:04:05Z",
+     "result": "Title\n\nPull-request-merge-time: 2026-01-02T03:04:05Z"
+    },
+    {
+     "key": "Key",
+     "value": "value",
+     "result": "Title\n\nPull-request-merge-time: 2026-01-02T03:04:05Z\nKey: value"
+    },
+    {
+     "key": "key",
+     "value": "V",
+     "result": "Title\n\nPull-request-merge-time: 2026-01-02T03:04:05Z\nkey: V"
+    },
+    {
+     "key": "Key-longer",
+     "value": "v",
+     "result": "Title\n\nPull-request-merge-time: 2026-01-02T03:04:05Z\nKey-longer: v"
+    }
+   ]
+  },
+  {
+   "message": "Title\n\nKEY: V\n",
+   "onlyTrailers": "KEY: V\n",
+   "add": [
+    {
+     "key": "Key",
+     "value": "v",
+     "result": "Title\n\nKEY: V"
+    },
+    {
+     "key": "Pull-request-merge-time",
+     "value": "2026-01-02T03:04:05Z",
+     "result": "Title\n\nKEY: V\nPull-request-merge-time: 2026-01-02T03:04:05Z"
+    },
+    {
+     "key": "Key",
+     "value": "value",
+     "result": "Title\n\nKEY: V\nKey: value"
+    },
+    {
+     "key": "key",
+     "value": "V",
+     "result": "Title\n\nKEY: V"
+    },
+    {
+     "key": "Key-longer",
+     "value": "v",
+     "result": "Title\n\nKEY: V"
+    }
+   ]
+  },
+  {
+   "message": "Title\n\nKey-longer: v\n",
+   "onlyTrailers": "Key-longer: v\n",
+   "add": [
+    {
+     "key": "Key",
+     "value": "v",
+     "result": "Title\n\nKey-longer: v"
+    },
+    {
+     "key": "Pull-request-merge-time",
+     "value": "2026-01-02T03:04:05Z",
+     "result": "Title\n\nKey-longer: v\nPull-request-merge-time: 2026-01-02T03:04:05Z"
+    },
+    {
+     "key": "Key",
+     "value": "value",
+     "result": "Title\n\nKey-longer: v\nKey: value"
+    },
+    {
+     "key": "key",
+     "value": "V",
+     "result": "Title\n\nKey-longer: v"
+    },
+    {
+     "key": "Key-longer",
+     "value": "v",
+     "result": "Title\n\nKey-longer: v"
+    }
+   ]
+  }
+ ]
+}

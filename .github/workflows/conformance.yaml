@@ -79,7 +79,7 @@ jobs:
           GINKGO_ARGS: ${{ inputs.ginkgo-args }}
           CONFORMANCE_LOG_DIR: ${{ runner.temp }}/conformance-logs
         run: |
-          export KUBEBUILDER_ASSETS="$(bin/setup-envtest-* use 1.37.0 --bin-dir bin -p path)"
+          export KUBEBUILDER_ASSETS="$(bin/setup-envtest-* use 1.37.0 --bin-dir "$PWD/bin" -p path)"
           # Each Ginkgo process runs three API servers, the SCM server and the implementation.
           CONFORMANCE_PROCS=2 CONFORMANCE_NETNS=0 conformance/run.sh "implementations/$IMPL/run.sh" $GINKGO_ARGS
       - name: Upload logs

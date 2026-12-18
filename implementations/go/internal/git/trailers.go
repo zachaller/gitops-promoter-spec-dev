@@ -350,6 +350,10 @@ func sameToken(a item, bTok string) bool {
 
 func addTrailer(message, key, value string) string {
 	s := message
+	// git (2.47, the GIT-37 reference) reads a message without a final newline as if it had one.
+	if s != "" && !strings.HasSuffix(s, "\n") {
+		s += "\n"
+	}
 	info := getTrailerInfo(s)
 	items := parseItems(info)
 

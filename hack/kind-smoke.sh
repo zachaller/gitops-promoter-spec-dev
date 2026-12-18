@@ -30,6 +30,9 @@ cp -r "$root/deploy" "$root/specs" "$tmp/"
 "$kustomize" build "$tmp/deploy/overlays/$impl" > "$tmp/install.yaml"
 # Never pull: the image only exists in the kind node.
 sed -i 's/^\(\s*\)image: \(.*\)$/\1image: \2\n\1imagePullPolicy: Never/' "$tmp/install.yaml"
+# CRDs first: a custom resource in the same apply fails until its CRD is established.
+"$kustomize" build "$tmp/specs/crds" | "$kubectl" apply --server-side -f -
+"$kubectl" wait --for=condition=Established crd --all --timeout=60s
 "$kubectl" apply --server-side -f "$tmp/install.yaml"
 
 dump() {

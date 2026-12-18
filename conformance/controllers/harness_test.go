@@ -307,8 +307,11 @@ func loadShippedControllerConfigurationForTests(name string) (*promoterv1alpha1.
 // only way an outside client can without changing the object: a GitHub-style push webhook to
 // the implementation's receiver whose "before" SHA is the CTP's proposed (or, failing that,
 // active) hydrated SHA, which the receiver resolves to exactly that CTP. A CTP with no hydrated
-// SHA in its status yet cannot be addressed this way; the call is then a no-op and the test
-// relies on the implementation's own watches.
+// SHA in its status yet cannot be addressed by its own SHA (its active SHA may be shared with other
+// CTPs on the same active branch, which makes the receiver ignore it, WH-21), and its failed
+// evaluations may already have backed off to the configured slow delay. For such a CTP the call
+// also sets the annotation ctpNudgeAnnotation, at most once per ctpNudgeInterval, which triggers an
+// evaluation by CTP-70 (see CTP-75 and WH-93).
 func enqueueCTP(namespace, name string) {
 	GinkgoHelper()
 	ctx := context.Background()
@@ -318,6 +321,7 @@ func enqueueCTP(namespace, name string) {
 	}
 	sha, branch := ctp.Status.Proposed.Hydrated.Sha, ctp.Spec.ProposedBranch
 	if sha == "" {
+		nudgeCTPByAnnotation(ctx, ctp)
 		sha, branch = ctp.Status.Active.Hydrated.Sha, ctp.Spec.ActiveBranch
 	}
 	if sha == "" {
@@ -337,4 +341,33 @@ func enqueueCTP(namespace, name string) {
 		return
 	}
 	_ = resp.Body.Close()
+}
+
+// ctpNudgeAnnotation is the annotation enqueueCTP sets on a CTP that cannot be addressed through
+// the webhook receiver. Its value is a timestamp; only the change matters (CTP-70).
+const ctpNudgeAnnotation = "conformance.promoter.argoproj.io/nudge"
+
+// ctpNudgeInterval bounds how often enqueueCTP writes ctpNudgeAnnotation to one CTP, so that
+// tight Eventually loops do not turn into a stream of writes.
+const ctpNudgeInterval = time.Second
+
+var (
+	ctpNudgeMu   sync.Mutex
+	ctpNudgeLast = map[types.NamespacedName]time.Time{}
+)
+
+func nudgeCTPByAnnotation(ctx context.Context, ctp *promoterv1alpha1.ChangeTransferPolicy) {
+	key := types.NamespacedName{Namespace: ctp.Namespace, Name: ctp.Name}
+	now := time.Now()
+	ctpNudgeMu.Lock()
+	if now.Sub(ctpNudgeLast[key]) < ctpNudgeInterval {
+		ctpNudgeMu.Unlock()
+		return
+	}
+	ctpNudgeLast[key] = now
+	ctpNudgeMu.Unlock()
+	// A merge patch of one annotation: no resourceVersion, so it cannot conflict with the
+	// implementation's own writes.
+	patch := fmt.Sprintf(`{"metadata":{"annotations":{%q:%q}}}`, ctpNudgeAnnotation, strconv.FormatInt(now.UnixNano(), 10))
+	_ = k8sClient.Patch(ctx, ctp.DeepCopy(), client.RawPatch(types.MergePatchType, []byte(patch)))
 }

@@ -157,6 +157,11 @@ The hydrator (for example Argo CD's source hydrator) writes a JSON file into eac
 
 ## Commit trailers
 
+Where these rules say what `git interpret-trailers` prints, they mean git 2.47 (the version in the release image,
+`build/Dockerfile`) with no git configuration. Other versions differ at the edges: git 2.43 appends a trailer to a
+title without a final newline with no blank line between them, and git 2.56 no longer reads `http://x: y` as a
+trailer. An implementation that runs git for this gets the version it finds on `PATH`.
+
 - **GIT-35** The *trailers* of a message are what `git interpret-trailers --only-trailers` prints for it, one
   `Key: value` line each. Each line is split at its first `:`, and key and value are trimmed of surrounding
   whitespace. A key may appear several times; its values keep their order. Lines without `:` are ignored.
