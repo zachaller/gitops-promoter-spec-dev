@@ -231,6 +231,11 @@ var _ = Describe("PullRequest Controller SCM traffic", func() {
 	Context("When the SCM completes a merge asynchronously", func() {
 		It("should not close the PR while the SCM still reports it open after the merge", func() {
 			gitRepo, pullRequest, key := createOpenPullRequest(ctx, "async-merge")
+			// Each evaluation while the SCM reports the PR open fails (PR-12), and the retries back off (C-15) to the
+			// shipped slowDelay of 5 minutes after a few attempts; how many fit before the merge below depends on the
+			// implementation's speed. Hold the object with a second finalizer and release it after the merge: that
+			// change triggers an evaluation (PR-80 item 6) whatever back-off has built up.
+			release := retainPullRequest(ctx, key)
 			since := time.Now()
 
 			By("Recording status.state merged while the SCM still reports the PR open, like an accepted Azure DevOps completion")
@@ -256,6 +261,7 @@ var _ = Describe("PullRequest Controller SCM traffic", func() {
 			scmPullRequestAction(ctx, gitRepo, pullRequest, scmserver.PullRequestAction{Action: "merge"})
 
 			By("Verifying the PullRequest is released once the SCM reports it merged")
+			release()
 			expectPullRequestGone(ctx, key)
 			info, err := scmPullRequest(ctx, gitRepo, pullRequest)
 			Expect(err).NotTo(HaveOccurred())
