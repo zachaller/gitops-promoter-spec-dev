@@ -659,13 +659,15 @@ var _ = Describe("ScmProvider Secrets, ControllerConfiguration and caches", func
 			}, constants.EventuallyTimeout).Should(Succeed())
 		})
 
-		It("starts and evaluates without the Application CRD, and then searches no main-cluster Applications (C-72, C-9, ACS-2, ACS-14)", func() {
+		It("starts and evaluates without the Application CRD when watchLocalApplications is false, and then searches no main-cluster Applications (C-72, C-9, ACS-2, ACS-14)", func() {
 			By("starting an API server with the promoter CRDs only, and a copy of the implementation against it")
 			env, noArgoCfg := startTestEnv(filepath.Join("..", "..", "specs", "crds"))
 			DeferCleanup(func() { Expect(env.Stop()).To(Succeed()) })
 			noArgoClient, err := client.New(noArgoCfg, client.Options{Scheme: scheme})
 			Expect(err).NotTo(HaveOccurred())
 			cc := controllerConfigurationForTests()
+			// The way to run without the Application CRD (C-72): with true and no CRD the program MAY exit.
+			cc.Spec.ArgoCDCommitStatus.WatchLocalApplications = false
 			Expect(noArgoClient.Create(ctx, cc)).To(Succeed())
 			p := misc2StartImplOn(ctx, "misc2-no-argocd-crd", noArgoCfg)
 

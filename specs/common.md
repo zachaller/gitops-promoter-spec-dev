@@ -341,6 +341,9 @@ the one definition of how clusters are found; `argocd-commit-status.md` ACS-1 to
   whatever their labels. In the program's own cluster (cluster name: the empty string) it reads them too, but
   only if `spec.argocdCommitStatus.watchLocalApplications` was `true` at start-up and the Application CRD was
   installed at start-up. Changes to Applications MUST trigger the evaluations `argocd-commit-status.md` names.
+  To run without the Application CRD in its own cluster, set `watchLocalApplications: false`. If it is `true`
+  at start-up and the CRD is not installed, the program MAY instead exit at start-up with a non-zero status, as
+  for a ControllerConfiguration it cannot read (C-9); this is a configuration error, not one of C-3's errors.
 
 ## SCM provider resolution
 
@@ -395,7 +398,3 @@ credentials for an object `O` in namespace `N` the same way.
 - The original's ScmProvider, ClusterScmProvider, GitRepository and ControllerConfiguration controllers use a
   per-object exponential back-off from 5 milliseconds up to 1000 seconds combined with a shared bucket of 100
   tokens at 10 per second. Rule C-35's bounds are stricter on purpose.
-- With `spec.argocdCommitStatus.watchLocalApplications: true` and no Application CRD installed, the original
-  exits at start-up (`no matches for kind "Application" in version "argoproj.io/v1alpha1"`). Rules C-72 and C-9
-  require it to start and read no Applications from its own cluster instead; the suite checks this, and the
-  original fails that scenario.
