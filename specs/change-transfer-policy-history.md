@@ -103,7 +103,9 @@ To *evaluate* a CTPH `H` in namespace `N`, with `A` = `H.spec.activeBranch` and 
   `status.pullRequest` changes in `id`, `state` or `mergedTargetSha`, or appears or disappears. CTP creation and
   deletion need not trigger it.
 - **CTPH-22** Evaluate the CTPH of the CTP selected by a RestoreActiveCommit (`change-transfer-policy.md`, Terms)
-  soon after that RestoreActiveCommit is deleted or its `status.restoredFrom` changes.
+  soon after that RestoreActiveCommit is deleted or its `status.restoredFrom` changes. The CTPH is found by name
+  alone: the history name (CTP-15) of `SafeName(<spec.promotionStrategyRef.name> + "-" + <spec.branch>)`, whether
+  or not that CTP exists; if no CTPH has that name, nothing happens.
 - **CTPH-23** Evaluate the CTPH when the ChangeTransferPolicy controller asks for it after writing a
   promotion-history note (`change-transfer-policy.md` CTP-30).
 - **CTPH-24** After a successful evaluation, evaluate `H` again after the current
@@ -122,6 +124,9 @@ To *evaluate* a CTPH `H` in namespace `N`, with `A` = `H.spec.activeBranch` and 
 - *Empty key.* A trailer `Commit-status-proposed--phase` gives an entry with key `""`.
 - *Phase without validation.* `phase` is copied as written in the trailer (it may be empty when only a `-url`
   trailer exists for the key).
+- *Entries the CRD rejects.* An empty key, an empty phase or a phase outside `pending`/`success`/`failure` fails the
+  CRD validation of the status write; rule C-37 then applies (only the `Ready` condition is written). The suite
+  does not write such trailers.
 - *`mergedTargetSha` on every entry* is the entry's own commit, also for commits that were not made by a pull
   request merge.
 - *Snapshot lookups skip restores.* A restore commit's trailers are a copy of an older promotion's and would name

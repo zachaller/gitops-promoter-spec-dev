@@ -350,8 +350,9 @@ language MUST implement the subset in TPL-1 to TPL-9 with these semantics, and S
   installed by the suite) use `if`/`else`/`with`/`range`/`end`, `$x :=`, `$x =`, `$`, trimming, `and`, `or`,
   `not`, `eq`, `index` on a list, `trunc`, `trimSuffix` and `replace`. The suite's gate templates use, in
   addition, `else if`, `range $key, $value :=` over a map of strings, `printf` with `%s`, `urlQueryEscape`,
-  `index` on a map of strings, `eq` on strings, and the option `missingkey=zero`. The suite sets no other pull
-  request templates and does not test template errors. The rest of TPL-1 to TPL-9 is required all the same.
+  `index` on a map of strings, `eq` on strings, and the option `missingkey=zero`. The suite's own pull request
+  templates use field chains, `trunc` and `if` on `.PromotionStrategy`, and it checks that a pull request template
+  that does not parse fails as TPL-6 says. The rest of TPL-1 to TPL-9 is required all the same.
 
 ---
 

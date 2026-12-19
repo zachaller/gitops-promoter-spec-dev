@@ -199,9 +199,10 @@ To *evaluate* a CTP `C`, after CTP-1 to CTP-3:
     PullRequest is Terminating, carries the CTP-on-PR finalizer and is Finalized, `C` MUST be evaluated again
     right after this evaluation's status write (so CTP-30 can release it).
 - **CTP-29** *Too many PullRequests.* Wherever this file lists C's PullRequests and finds more than one, the step
-  fails with `found more than one open PullRequest: <names>`, where `<names>` are the object names joined with
-  `, ` in the order the API server lists them; with more than three, only the first three are listed, followed
-  by ` and <n> more` (example: `found more than one open PullRequest: a, b, c and 2 more`). The program never
+  fails with `found more than one open PullRequest: <names>`, where `<names>` are the object names, each once,
+  joined with `, ` in an order of the implementation's choosing; with more than three, only three of them are
+  listed, followed by ` and <n> more`, where `<n>` is the number not listed (example: `found more than one open
+  PullRequest: a, b, c and 2 more`). The program never
   deletes or merges a PullRequest to resolve this; it keeps failing until someone removes the extra objects.
   CTP-30, CTP-28 and CTP-55 all apply this rule.
 
@@ -304,7 +305,7 @@ trailers) has `Promoter-restored-from`. It is *unblocked* when its note has `Pro
   | `Pull-request-creation-time` | `E.status.prCreationTime` in RFC 3339 UTC (`0001-01-01T00:00:00Z` if unset) |
   | `Pull-request-url` | `E.status.url` |
   | `Commit-status-active-<key>-phase`, `-url` | for each entry of `status.active.commitStatuses`: its `phase`, its `url` (possibly empty) |
-  | `Commit-status-active-<key>-description` | only when the entry's `description` is non-empty: the description as a JSON string literal (quotes included, JSON escapes) |
+  | `Commit-status-active-<key>-description` | only when the entry's `description` is non-empty: the description as a JSON string literal (`common.md` C-64, quotes included) |
   | `Commit-status-proposed-<key>-phase`, `-url`, `-description` | the same for `status.proposed.commitStatuses` |
   | `Sha-hydrated-active`, `Sha-hydrated-proposed`, `Sha-dry-active`, `Sha-dry-proposed` | `status.active.hydrated.sha`, `status.proposed.hydrated.sha`, `status.active.dry.sha`, `status.proposed.dry.sha` |
 

@@ -306,6 +306,13 @@ Kubernetes conditions (`type`, `status`, `reason`, `message`, `observedGeneratio
   by the CRDs (branches, object names, keys) contain none of the escaped characters, so in practice the result is
   `<x>` between double quotes.
 
+- **C-64** Where a spec says a value is written as a *JSON string literal*, it is written between double quotes
+  with these escapes and no others: `"` becomes `\"`, `\` becomes `\\`, U+0008, U+0009, U+000A, U+000C and
+  U+000D become `\b \t \n \f \r`, the other characters below U+0020 become `\u00XX` (lower-case hex), `<`, `>`
+  and `&` become `\u003c \u003e \u0026`, U+2028 and U+2029 become `\u2028 \u2029`, and every other character
+  (including non-ASCII letters) is kept as is. (This is the output of Go's `encoding/json` with its default HTML
+  escaping.) A reader of such a value MUST accept any valid JSON string literal.
+
 ## Reading JSON
 
 - **C-63** Where a spec lists the fields the program reads from a JSON object (the hydrator metadata file and

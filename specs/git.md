@@ -227,7 +227,8 @@ commit's SHA (fan-out allowed) to a blob holding the note text.
   1. If `M` already has a history note (GIT-51, not absent), do nothing.
   2. Let `T` = trailers of `S` (GIT-35). If `T` is empty, do nothing.
   3. If `T` has no `Pull-request-merge-time`, set it to `[<M's committer time>]`, written in RFC 3339 with
-     seconds and the commit's own UTC offset (as `git log --format=%cI` prints it, `Z` for UTC).
+     seconds and the commit's own UTC offset as `±hh:mm`, or `Z` when that offset is zero (where `git log
+     --format=%cI` prints `+00:00`).
   4. Let `D` = `drySha` of `M`'s metadata file (GIT-20, with the CTP's active path); `D` is empty when the file
      is missing or malformed (GIT-23 is not an error here; any other read failure is). If `D` is non-empty and
      differs from the first `Sha-dry-proposed` value in `T` (or `T` has none): set `Sha-dry-proposed` to `[D]`;
