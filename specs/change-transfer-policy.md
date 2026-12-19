@@ -223,6 +223,9 @@ object around until the CTP has recorded the promotion.
      `C.status.pullRequest` (as stored at the start of this evaluation) is present; its `id`, `state` and
      `mergedTargetSha` equal those of `L.status`; and `L` is Finalized. Otherwise keep it; a later evaluation
      releases it (CTP-28 asks for one). Error: `failed to remove CTP finalizer from PullRequest: <cause>`.
+     The CTP-on-PR finalizer is written with the CTP's field manager (CTP-50). If another field manager also
+     owns that finalizer entry (for example after a manual edit or a restore from a backup), the release MAY
+     leave it in place, as a server-side apply that leaves it out does; the suite does not test that case.
 - **CTP-31** *Note content.* Write the note with `git.md` GIT-52, with merge commit `M`, the message
   `L.spec.commit.message` and the CTP's active path. When GIT-52 step 4 replaces the proposed SHAs, emit the
   Warning Event `PromotionHistoryNoteMergeCommitSnapshotMismatch` (CTP-60), where `<old>` is the first
@@ -241,6 +244,9 @@ trailers) has `Promoter-restored-from`. It is *unblocked* when its note has `Pro
   non-empty `status.activeSha` (`R`) ≠ `T`: if `R` is a strict ancestor of `T`, emit the Event `RestoreSuperseded`
   (CTP-60) and delete the RAC (already gone is fine). If `R` is not in the local copy at all (git reports `Not a
   valid object name`, `Not a valid commit name` or `not our ref`), leave the RAC. Other git errors fail the step.
+  An `R` that the CRD allows but that cannot name a commit of this repository (a 64-digit SHA in a SHA-1
+  repository, or the SHA of a tree or blob) MAY either leave the RAC or fail the step: git's message for it
+  depends on the command used. The suite does not test such values.
 - **CTP-36** *Adopt a restore tip.* If `T` is non-empty, there are no RACs for C, `T` is a restore tip that is not
   unblocked, its `Promoter-restored-from` value `F` is non-empty, and `C` has an owning PS, create a RAC in `N`:
   - `metadata.name`: `SafeName(C.metadata.name + "-restore-" + F)`;

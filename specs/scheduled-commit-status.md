@@ -144,6 +144,12 @@ To *evaluate* an SCS `S` in namespace `N`, with `now` = the current time (one va
   - Descriptors such as `@daily` and `@every 1h` are parse errors.
   - If the expression starts with `CRON_TZ=<zone> ` or `TZ=<zone> `, that zone applies to the expression and
     overrides the window's zone. An unknown zone here is a parse error.
+*Checks the CRD makes.* The API server rejects, before the program sees them: a cron expression shorter than 9
+characters (`minLength: 9`), and a ScheduledCommitStatus with an environment that has no allow or exclude window of
+its own while `spec.allow` and `spec.exclude` are both empty (message `each environment must have at least one allow
+or exclude window, either per-environment or global`; when a list is absent the API server may report a CEL
+evaluation error instead). So every environment the program evaluates has at least one window.
+
 - **SCS-21** *Matching.* A time `t` matches when all of these hold, taking `t` in the expression's zone as a whole
   minute at second 0:
   - its minute, hour and month are in their fields' sets;
