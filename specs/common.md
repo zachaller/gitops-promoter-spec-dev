@@ -395,3 +395,7 @@ credentials for an object `O` in namespace `N` the same way.
 - The original's ScmProvider, ClusterScmProvider, GitRepository and ControllerConfiguration controllers use a
   per-object exponential back-off from 5 milliseconds up to 1000 seconds combined with a shared bucket of 100
   tokens at 10 per second. Rule C-35's bounds are stricter on purpose.
+- With `spec.argocdCommitStatus.watchLocalApplications: true` and no Application CRD installed, the original
+  exits at start-up (`no matches for kind "Application" in version "argoproj.io/v1alpha1"`). Rules C-72 and C-9
+  require it to start and read no Applications from its own cluster instead; the suite checks this, and the
+  original fails that scenario.

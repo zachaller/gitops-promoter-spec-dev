@@ -247,7 +247,8 @@ language MUST implement the subset in TPL-1 to TPL-9 with these semantics, and S
       number) is an execution error.
     - `len x`: length of a string (bytes), list or map.
     - `index x k1 k2 …`: element `k` of a list (an integer; out of range is an execution error) or the value
-      under key `k` of a map (a missing key gives the missing value of TPL-3/TPL-4), applied in turn.
+      under key `k` of a map, applied in turn. A missing key gives the zero value of the map's value type, whatever
+      the TPL-4 options: `""` for maps of strings; for maps of untyped values nil, which prints `<no value>`.
     - `print a …` and `printf format a …` format like Go's `fmt` package; `printf` MUST support `%s`, `%v` (both
       print as TPL-5), `%d`, `%q` (a quoted string, `common.md` C-62) and `%%`. `print` puts a space between
       two operands when neither is a string. `println` is `print` plus a newline.
