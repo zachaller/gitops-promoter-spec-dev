@@ -1,6 +1,7 @@
 package scmserver
 
 import (
+	"bytes"
 	"context"
 	"crypto/tls"
 	"errors"
@@ -283,11 +284,24 @@ func (s *Server) providerHandler(p Provider) http.Handler {
 		rec := &recorder{ResponseWriter: w}
 		gitReq, isGit := parseGitRequest(r.URL.Path)
 		rec.git = isGit
+		// The request log names the pull request operation a request belongs to (RequestRecord.Op). Some routes
+		// serve several operations, told apart by the JSON body, so keep a copy of PUT and PATCH bodies. The
+		// handler still reads the body unchanged.
+		var body []byte
+		if !isGit && (r.Method == http.MethodPut || r.Method == http.MethodPatch) && r.Body != nil {
+			body, _ = io.ReadAll(r.Body)
+			_ = r.Body.Close()
+			r.Body = io.NopCloser(bytes.NewReader(body))
+		}
 		defer func() {
 			record := RequestRecord{
 				Time: start.UTC(), Provider: p, Method: r.Method, Path: r.URL.Path, Query: r.URL.RawQuery,
 				Principal: rec.principal, Duration: D(time.Since(start)), StatusCode: rec.status, Fault: rec.fault,
-				Git: rec.git,
+				Git: rec.git, RepoID: rec.repoID,
+			}
+			if !isGit && r.Pattern != "" {
+				record.Route = r.Pattern
+				record.Op = classifyOp(p, r.Pattern, r.URL.Query(), body)
 			}
 			s.requests.add(record)
 			if !record.Git {

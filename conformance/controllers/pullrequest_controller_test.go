@@ -1166,18 +1166,28 @@ func triggerPRReconcile(ctx context.Context, key types.NamespacedName, pr *promo
 // pullRequest.workQueue.requeueDuration for the current test and registers a DeferCleanup that
 // restores the shipped default afterward, so later specs aren't affected.
 func setPullRequestRequeueDuration(ctx context.Context, d time.Duration) {
-	var cc promoterv1alpha1.ControllerConfiguration
+	GinkgoHelper()
 	key := types.NamespacedName{Namespace: "default", Name: settings.ControllerConfigurationName}
-	Expect(k8sClient.Get(ctx, key, &cc)).To(Succeed())
-	original := cc.Spec.PullRequest.WorkQueue.RequeueDuration
-	cc.Spec.PullRequest.WorkQueue.RequeueDuration = metav1.Duration{Duration: d}
-	Expect(k8sClient.Update(ctx, &cc)).To(Succeed())
+	// The promoter writes the ControllerConfiguration's status, so an update can lose the optimistic-lock race:
+	// re-read and apply the change again on conflict.
+	set := func(change func(*promoterv1alpha1.ControllerConfiguration)) {
+		Eventually(func(g Gomega) {
+			var cc promoterv1alpha1.ControllerConfiguration
+			g.Expect(k8sClient.Get(ctx, key, &cc)).To(Succeed())
+			change(&cc)
+			g.Expect(k8sClient.Update(ctx, &cc)).To(Succeed())
+		}, constants.EventuallyTimeout).Should(Succeed())
+	}
+	var original metav1.Duration
+	set(func(cc *promoterv1alpha1.ControllerConfiguration) {
+		original = cc.Spec.PullRequest.WorkQueue.RequeueDuration
+		cc.Spec.PullRequest.WorkQueue.RequeueDuration = metav1.Duration{Duration: d}
+	})
 
 	DeferCleanup(func() {
-		var cc promoterv1alpha1.ControllerConfiguration
-		Expect(k8sClient.Get(ctx, key, &cc)).To(Succeed())
-		cc.Spec.PullRequest.WorkQueue.RequeueDuration = original
-		Expect(k8sClient.Update(ctx, &cc)).To(Succeed())
+		set(func(cc *promoterv1alpha1.ControllerConfiguration) {
+			cc.Spec.PullRequest.WorkQueue.RequeueDuration = original
+		})
 	})
 }
 

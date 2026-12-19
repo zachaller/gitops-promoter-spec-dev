@@ -43,7 +43,8 @@ Provider names in the admin API: `github`, `gitlab`, `azuredevops`, `bitbucket`,
 | `GET /api/repos/{id}/pulls/{number}` | | PullRequestInfo |
 | `POST /api/repos/{id}/pulls/{number}/actions` | PullRequestAction | changes a PR out of band, as a person in the provider UI would |
 | `GET /api/statuses` | `?repo=<id>&sha=<sha>` | `[CommitStatusInfo]` |
-| `GET /api/requests`, `DELETE /api/requests` | | log of API requests the server received |
+| `GET /api/requests` | `?repo=<id>&since=<RFC 3339 time>&op=<op or any>` (all optional) | `[RequestRecord]`, oldest first: the provider API and git requests the server received (the last 20000) |
+| `DELETE /api/requests` | | clears the request log (every client shares it: the suite never clears it, it filters by repository and time) |
 | `POST /api/webhooks` | `{"provider", "repo" (full name; empty = all), "url", "secret"}` | sends provider-format push webhooks to `url` on every push |
 | `GET /api/webhooks`, `DELETE /api/webhooks/{id}`, `GET /api/webhooks/deliveries` | | |
 
@@ -72,6 +73,13 @@ PullRequestAction { action: merge | close | reopen | set-labels | delete | hide 
                fail-completion, message, labels [..], squash (bool) }
 CommitStatusInfo { repo, repoID, sha, context, state, description, targetURL, status, conclusion, id,
                createdAt, updatedAt }
+RequestRecord { time (when the request started), provider, method, path, query, principal, duration,
+               statusCode, fault, git, route (the matched route pattern), repoID (the repository the request
+               was resolved to; 0 if none), op }
+             op names the pull request operation of specs/pull-request.md the request belongs to: find-open, get,
+             create, update, merge, close or labels; empty for anything else. Routes that serve several operations
+             are told apart by method, query and body (for example a GitHub PATCH with "state": "closed" is close).
+             An operation made of several requests tags each (a Gitea close reads the pull request first: get).
 ```
 
 ## Example

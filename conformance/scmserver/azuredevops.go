@@ -122,6 +122,7 @@ func (s *Server) azureRepo(w http.ResponseWriter, r *http.Request) (*repo, bool)
 			"GitRepositoryNotFoundException")
 		return nil, false
 	}
+	noteRepo(w, rp)
 	return rp, true
 }
 
@@ -401,6 +402,7 @@ func (s *Server) azureGetPRByID(w http.ResponseWriter, r *http.Request, _ princi
 		azurePRNotFound(w, r.PathValue("id"))
 		return
 	}
+	noteRepo(w, pr.repo)
 	writeJSON(w, http.StatusOK, s.azurePRJSONLocked(pr, requestBaseURL(r), true))
 }
 

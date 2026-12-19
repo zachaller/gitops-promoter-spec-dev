@@ -200,6 +200,7 @@ func (s *Server) githubRepo(w http.ResponseWriter, r *http.Request, who principa
 		writeProviderError(w, GitHub, http.StatusNotFound, "Not Found")
 		return nil, false
 	}
+	noteRepo(w, rp)
 	return rp, true
 }
 

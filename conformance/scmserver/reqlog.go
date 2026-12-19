@@ -20,6 +20,14 @@ type RequestRecord struct {
 	StatusCode int       `json:"statusCode"`
 	Fault      bool      `json:"fault,omitempty"`
 	Git        bool      `json:"git,omitempty"`
+	// Route is the matched route pattern, for example "PATCH /api/v3/repos/{owner}/{repo}/pulls/{number}".
+	Route string `json:"route,omitempty"`
+	// RepoID is the ID of the repository the request was resolved to (0 if none).
+	RepoID int64 `json:"repoID,omitempty"`
+	// Op names the pull request operation of the specs (scm.md) the request belongs to: find-open, get,
+	// create, update, merge, close or labels. Empty for any other request (commit statuses, repository
+	// lookups, git traffic). An operation the specs define as several requests tags each of them.
+	Op string `json:"op,omitempty"`
 }
 
 type requestLog struct {
@@ -55,6 +63,15 @@ type recorder struct {
 	status    int
 	fault     bool
 	git       bool
+	repoID    int64
+}
+
+// noteRepo records on the request log entry which repository a provider request was resolved to. It only
+// affects the admin request log, never the provider's answer.
+func noteRepo(w http.ResponseWriter, rp *repo) {
+	if rec, ok := w.(*recorder); ok && rp != nil {
+		rec.repoID = rp.id
+	}
 }
 
 func (r *recorder) WriteHeader(code int) {

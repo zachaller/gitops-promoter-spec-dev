@@ -57,6 +57,7 @@ func (s *Server) bitbucketRepo(w http.ResponseWriter, r *http.Request) (*repo, b
 		bitbucketError(w, http.StatusNotFound, "Repository "+r.PathValue("workspace")+"/"+r.PathValue("slug")+" not found", nil)
 		return nil, false
 	}
+	noteRepo(w, rp)
 	return rp, true
 }
 

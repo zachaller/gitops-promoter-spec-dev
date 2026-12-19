@@ -70,6 +70,7 @@ func (s *Server) gitlabProject(w http.ResponseWriter, r *http.Request) (*repo, b
 		gitlabNotFound(w, "Project")
 		return nil, false
 	}
+	noteRepo(w, rp)
 	return rp, true
 }
 

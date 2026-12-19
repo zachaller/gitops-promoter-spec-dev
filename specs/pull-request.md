@@ -373,11 +373,12 @@ These describe how the original behaves where it is accidental or easy to miss. 
   one of *create*, *update*, *merge* or *close* per evaluation, plus the URL lookup (no HTTP request, `scm.md`
   SCM-70) and label operations.
 - **PR-95** *Call-count rules and the suite.* PR-10, PR-11, PR-15, PR-22, PR-28, PR-42, PR-84 and PR-94 limit which
-  SCM operations an evaluation may call. They are MUST rules. The black-box suite does not count SCM calls: the
-  original's tests that do need its in-process fake provider and are not part of the suite, and the SCM server's
-  request log (`GET /api/requests`) is not inspected. A
-  rewrite that breaks these rules can therefore pass the suite, but it is still wrong: the rules keep the
-  promoter within SCM rate limits.
+  SCM operations an evaluation may call. They are MUST rules: they keep the promoter within SCM rate limits. The
+  suite checks them from the SCM server's request log, which tags each provider API request with its repository and
+  the operation of the table in "SCM operations" it belongs to: PR-10 and PR-15 for a PullRequest that another
+  finalizer keeps, PR-22 for changes to `spec.commit.message` or `spec.mergeSha` alone, PR-28 across periodic
+  evaluations, PR-42 for labels, and PR-84 for status-only writes. PR-11 and PR-94 are not checked: the log cannot
+  tell which evaluation sent a request.
 
 ## Cross-file notes
 

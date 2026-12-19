@@ -191,6 +191,30 @@ func (c *AdminClient) Requests(ctx context.Context) ([]RequestRecord, error) {
 	return out, c.do(ctx, http.MethodGet, "/api/requests", nil, &out)
 }
 
+// RequestFilter narrows RequestsMatching. Zero fields do not filter.
+type RequestFilter struct {
+	RepoID int64
+	Since  time.Time
+	// Op is a pull request operation name (OpFindOpen, ...) or "any" for every request with an operation.
+	Op string
+}
+
+// RequestsMatching returns the request log entries that match f, oldest first.
+func (c *AdminClient) RequestsMatching(ctx context.Context, f RequestFilter) ([]RequestRecord, error) {
+	q := url.Values{}
+	if f.RepoID != 0 {
+		q.Set("repo", strconv.FormatInt(f.RepoID, 10))
+	}
+	if !f.Since.IsZero() {
+		q.Set("since", f.Since.UTC().Format(time.RFC3339Nano))
+	}
+	if f.Op != "" {
+		q.Set("op", f.Op)
+	}
+	var out []RequestRecord
+	return out, c.do(ctx, http.MethodGet, "/api/requests?"+q.Encode(), nil, &out)
+}
+
 // ClearRequests clears the request log.
 func (c *AdminClient) ClearRequests(ctx context.Context) error {
 	return c.do(ctx, http.MethodDelete, "/api/requests", nil, nil)

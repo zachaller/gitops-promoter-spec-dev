@@ -77,6 +77,8 @@ type scmTestTarget struct {
 	githubKeyPEM []byte
 	githubAppSeq atomic.Int64
 	repoSeq      atomic.Int64
+	// repoIDs maps the owner/name pair repoOwnerName gives for a repository to its scmserver ID.
+	repoIDs sync.Map
 	// runID keeps repo names unique across runs against a long-lived scmserver, which may still
 	// hold repos from an earlier run whose cleanup did not complete.
 	runID string
@@ -185,6 +187,9 @@ func (t *scmTestTarget) newRepo(ctx context.Context, stem string) testRepo {
 	}
 	if t.provider == scmserver.AzureDevOps {
 		azureOrgs.Store(info.Project+"/"+info.Name, info.Owner)
+		t.repoIDs.Store(info.Project+"/"+info.Name, info.ID)
+	} else {
+		t.repoIDs.Store(info.Owner+"/"+info.Name, info.ID)
 	}
 
 	if t.provider == scmserver.GitHub {

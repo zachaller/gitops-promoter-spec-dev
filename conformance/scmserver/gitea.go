@@ -58,6 +58,7 @@ func (s *Server) giteaRepo(w http.ResponseWriter, r *http.Request, p Provider) (
 		writeProviderError(w, p, http.StatusNotFound, "The target couldn't be found.")
 		return nil, false
 	}
+	noteRepo(w, rp)
 	return rp, true
 }
 

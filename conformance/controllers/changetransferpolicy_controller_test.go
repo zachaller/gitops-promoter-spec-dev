@@ -21,6 +21,7 @@ import (
 	_ "embed"
 	"encoding/json"
 	"fmt"
+	"net/http"
 	"os"
 	"path"
 	"slices"
@@ -1728,6 +1729,76 @@ var _ = Describe("ChangeTransferPolicy Controller", func() {
 				}, constants.EventuallyTimeout).Should(Succeed())
 			})
 
+			It("should remove CTP finalizer and persist unknown when PR disappears from SCM", func() {
+				By("Adding a pending commit")
+				_, _ = makeChangeAndHydrateRepo(gitPath, gitRepo, "", "")
+
+				prKey := types.NamespacedName{
+					Name:      prName,
+					Namespace: "default",
+				}
+
+				var createdPR promoterv1alpha1.PullRequest
+				By("Waiting for open PR with synced CTP status")
+				Eventually(func(g Gomega) {
+					g.Expect(k8sClient.Get(ctx, prKey, &createdPR)).To(Succeed())
+					g.Expect(createdPR.Status.State).To(Equal(promoterv1alpha1.PullRequestOpen))
+					g.Expect(createdPR.Status.ID).ToNot(BeEmpty())
+					g.Expect(createdPR.Finalizers).To(ContainElement(promoterv1alpha1.ChangeTransferPolicyPullRequestFinalizer))
+					g.Expect(createdPR.Finalizers).To(ContainElement(promoterv1alpha1.PullRequestFinalizer))
+					g.Expect(k8sClient.Get(ctx, typeNamespacedName, changeTransferPolicy)).To(Succeed())
+					g.Expect(changeTransferPolicy.Status.PullRequest).ToNot(BeNil())
+					g.Expect(changeTransferPolicy.Status.PullRequest.State).To(Equal(promoterv1alpha1.PullRequestOpen))
+				}, constants.EventuallyTimeout).Should(Succeed())
+				disappearedPRID := createdPR.Status.ID
+				originalUID := createdPR.UID
+
+				DeferCleanup(func() {
+					Eventually(func(g Gomega) {
+						var livePR promoterv1alpha1.PullRequest
+						err := k8sClient.Get(ctx, prKey, &livePR)
+						if errors.IsNotFound(err) {
+							return
+						}
+						g.Expect(err).NotTo(HaveOccurred())
+						livePR.Finalizers = nil
+						g.Expect(ctrlclient.IgnoreNotFound(k8sClient.Update(ctx, &livePR))).To(Succeed())
+					}, constants.EventuallyTimeout).Should(Succeed())
+				})
+
+				// The promotion is still pending, so the moment this PullRequest object disappears the CTP
+				// creates another one with the same name and copies that successor's open status over the
+				// unknown state. Hold the original with a test finalizer: the CTP does not touch a terminating
+				// PullRequest, so unknown stays on the CTP for the assertions below.
+				retainPullRequest(ctx, prKey)
+
+				By("Removing the PR from the SCM")
+				scmPullRequestAction(ctx, gitRepo, &createdPR, scmserver.PullRequestAction{Action: "delete"})
+
+				By("Triggering PullRequest reconciliation")
+				triggerPRReconcile(ctx, prKey, &createdPR, originalUID)
+
+				By("Verifying the CTP finalizer is removed and CTP records unknown with Ready=True")
+				Eventually(func(g Gomega) {
+					g.Expect(k8sClient.Get(ctx, prKey, &createdPR)).To(Succeed())
+					g.Expect(createdPR.UID).To(Equal(originalUID))
+					g.Expect(createdPR.DeletionTimestamp.IsZero()).To(BeFalse())
+					g.Expect(createdPR.Finalizers).NotTo(ContainElement(promoterv1alpha1.ChangeTransferPolicyPullRequestFinalizer))
+					g.Expect(createdPR.Finalizers).NotTo(ContainElement(promoterv1alpha1.PullRequestFinalizer))
+
+					g.Expect(k8sClient.Get(ctx, typeNamespacedName, changeTransferPolicy)).To(Succeed())
+					g.Expect(changeTransferPolicy.Status.PullRequest).ToNot(BeNil())
+					g.Expect(changeTransferPolicy.Status.PullRequest.ID).To(Equal(disappearedPRID))
+					g.Expect(changeTransferPolicy.Status.PullRequest.State).To(Equal(promoterv1alpha1.PullRequestUnknown))
+
+					ready := meta.FindStatusCondition(changeTransferPolicy.Status.Conditions, string(promoterConditions.Ready))
+					g.Expect(ready).NotTo(BeNil())
+					g.Expect(ready.Status).To(Equal(metav1.ConditionTrue),
+						"CTP reconcile should succeed after persisting unknown, got reason=%q message=%q", ready.Reason, ready.Message)
+					g.Expect(ready.Message).NotTo(ContainSubstring("status.pullRequest.state"))
+				}, constants.EventuallyTimeout).Should(Succeed())
+			})
+
 			It("should keep CTP finalizer on deleting PR while PullRequest reconcile is blocked", func() {
 				By("Adding a pending commit and waiting for open PR with synced CTP status")
 				_, _ = makeChangeAndHydrateRepo(gitPath, gitRepo, "", "")
@@ -1829,6 +1900,46 @@ var _ = Describe("ChangeTransferPolicy Controller", func() {
 					g.Expect(k8sClient.Get(ctx, prKey, &createdPR)).To(Succeed())
 					g.Expect(createdPR.Finalizers).To(ContainElement(promoterv1alpha1.ChangeTransferPolicyPullRequestFinalizer))
 				}, 3*time.Second, 200*time.Millisecond).Should(Succeed())
+			})
+
+			It("should delete PR quickly when externally merged on SCM and CTP reconciles", func() {
+				// PR-83: with requeue set to 1 hour, a pull request merged on the SCM outside the promoter leads to the
+				// PullRequest being deleted within 30 seconds of the ChangeTransferPolicy noticing the merge.
+				setPullRequestRequeueDuration(ctx, time.Hour)
+
+				By("Adding a pending commit and waiting for open PR")
+				_, _ = makeChangeAndHydrateRepo(gitPath, gitRepo, "", "")
+
+				prKey := types.NamespacedName{
+					Name:      prName,
+					Namespace: "default",
+				}
+
+				var createdPR promoterv1alpha1.PullRequest
+				Eventually(func(g Gomega) {
+					err := k8sClient.Get(ctx, prKey, &createdPR)
+					g.Expect(err).To(Succeed())
+					g.Expect(createdPR.Status.State).To(Equal(promoterv1alpha1.PullRequestOpen))
+					g.Expect(createdPR.Status.ID).ToNot(BeEmpty())
+					g.Expect(k8sClient.Get(ctx, typeNamespacedName, changeTransferPolicy)).To(Succeed())
+					g.Expect(changeTransferPolicy.Status.Active.Dry.Sha).NotTo(Equal(changeTransferPolicy.Status.Proposed.Dry.Sha))
+				}, constants.EventuallyTimeout).Should(Succeed())
+
+				By("Merging the PR on the SCM (the SCM sends the push webhook for the active branch)")
+				scmPullRequestAction(ctx, gitRepo, &createdPR, scmserver.PullRequestAction{Action: "merge"})
+
+				By("Verifying PR is deleted promptly without relying on periodic requeue")
+				Eventually(func(g Gomega) {
+					err := k8sClient.Get(ctx, prKey, &createdPR)
+					g.Expect(errors.IsNotFound(err)).To(BeTrue())
+				}, 30*time.Second).Should(Succeed())
+
+				Eventually(func(g Gomega) {
+					g.Expect(k8sClient.Get(ctx, typeNamespacedName, changeTransferPolicy)).To(Succeed())
+					g.Expect(changeTransferPolicy.Status.PullRequest).ToNot(BeNil())
+					g.Expect(changeTransferPolicy.Status.PullRequest.State).To(Equal(promoterv1alpha1.PullRequestMerged))
+					g.Expect(changeTransferPolicy.Status.PullRequest.MergedTargetSha).ToNot(BeEmpty())
+				}, constants.EventuallyTimeout).Should(Succeed())
 			})
 
 		})
@@ -1989,6 +2100,224 @@ var _ = Describe("ChangeTransferPolicy Controller", func() {
 				}, constants.EventuallyTimeout).Should(Succeed())
 			})
 
+			It("writes a history note for an externally squash-merged PR and builds history without trailers", func() {
+				By("Adding a pending commit")
+				makeChangeAndHydrateRepo(gitPath, gitRepo, "", "")
+
+				By("Waiting for the PR to carry trailers")
+				pr := waitForPRWithTrailers()
+				prID := pr.Status.ID
+				mergeSha := pr.Spec.MergeSha
+
+				By("Squash-merging the PR on the SCM, as in its UI")
+				// The squash commit message intentionally carries no trailers, exactly like a merge performed in the SCM UI.
+				scmPullRequestAction(ctx, gitRepo, &pr, scmserver.PullRequestAction{
+					Action: "merge", Squash: true, Message: "external squash merge",
+				})
+				// What get pull request reports as the merged SHA: the active branch head after the merge (pull-request.md).
+				squashSha := scmBranchHead(ctx, gitRepo, changeTransferPolicy.Spec.ActiveBranch)
+
+				By("Triggering PR reconciliation by updating the PR spec")
+				triggerPRReconcile(ctx, prKey, &pr)
+
+				By("Waiting for the PR resource to be cleaned up")
+				Eventually(func(g Gomega) {
+					err := k8sClient.Get(ctx, prKey, &pr)
+					g.Expect(errors.IsNotFound(err)).To(BeTrue())
+				}, constants.EventuallyTimeout).Should(Succeed())
+
+				By("Verifying the history note exists on the squash commit")
+				Eventually(func(g Gomega) {
+					note, err := fetchPromotionHistoryNote(ctx, gitPath, squashSha)
+					g.Expect(err).NotTo(HaveOccurred())
+					g.Expect(note[constants.TrailerPullRequestID]).To(Equal([]string{prID}))
+					g.Expect(note[constants.TrailerShaHydratedProposed]).To(Equal([]string{mergeSha}))
+					g.Expect(note[constants.TrailerPullRequestMergeTime]).ToNot(BeEmpty())
+				}, constants.EventuallyTimeout).Should(Succeed())
+
+				By("Verifying the ChangeTransferPolicyHistory history is populated from the note despite the trailer-less merge commit")
+				Eventually(func(g Gomega) {
+					g.Expect(k8sClient.Get(ctx, ctphNamespacedName, changeTransferPolicyHistory)).To(Succeed())
+					g.Expect(changeTransferPolicyHistory.Status.History).ToNot(BeEmpty())
+					entry := changeTransferPolicyHistory.Status.History[0]
+					g.Expect(entry.PullRequest).ToNot(BeNil())
+					g.Expect(entry.PullRequest.ID).To(Equal(prID))
+					g.Expect(entry.PullRequest.PRMergeTime.IsZero()).To(BeFalse())
+					g.Expect(entry.Proposed.Hydrated.Sha).To(Equal(mergeSha))
+					g.Expect(entry.Active.Hydrated.Sha).To(Equal(squashSha))
+					g.Expect(entry.PullRequest.MergedTargetSha).To(Equal(squashSha))
+				}, constants.EventuallyTimeout).Should(Succeed())
+			})
+
+			It("skips the note but still releases the PR when it was closed without merging", func() {
+				By("Adding a pending commit")
+				makeChangeAndHydrateRepo(gitPath, gitRepo, "", "")
+
+				By("Waiting for the PR to carry trailers")
+				pr := waitForPRWithTrailers()
+				oldUID := pr.UID
+
+				By("Closing the PR on the SCM without merging")
+				scmPullRequestAction(ctx, gitRepo, &pr, scmserver.PullRequestAction{Action: "close"})
+
+				By("Triggering PR reconciliation by updating the PR spec")
+				triggerPRReconcile(ctx, prKey, &pr, oldUID)
+
+				By("Waiting for the original PR resource to be cleaned up")
+				// The CTP recreates the PR afterwards (the promotion is still pending), so accept either
+				// not-found or a new resource with a different UID.
+				Eventually(func(g Gomega) {
+					err := k8sClient.Get(ctx, prKey, &pr)
+					if errors.IsNotFound(err) {
+						return
+					}
+					g.Expect(err).To(Succeed())
+					g.Expect(pr.UID).ToNot(Equal(oldUID))
+				}, constants.EventuallyTimeout).Should(Succeed())
+
+				By("Verifying no history note was written to the active branch head")
+				// The note write happens before the finalizer is released, so by the time the original PR is
+				// gone any note would already be on the remote.
+				_, err := runGitCmd(ctx, gitPath, "fetch", "origin", changeTransferPolicy.Spec.ActiveBranch)
+				Expect(err).NotTo(HaveOccurred())
+				activeHead, err := runGitCmd(ctx, gitPath, "rev-parse", "origin/"+changeTransferPolicy.Spec.ActiveBranch)
+				Expect(err).NotTo(HaveOccurred())
+				activeHead = strings.TrimSpace(activeHead)
+
+				// Seed a note on the proposed branch head so the notes ref provably exists on the remote.
+				// Without it the assertion below would also pass when the ref is missing entirely, i.e. it
+				// would stay green even if note writing were removed from the controller.
+				_, err = runGitCmd(ctx, gitPath, "fetch", "origin", changeTransferPolicy.Spec.ProposedBranch)
+				Expect(err).NotTo(HaveOccurred())
+				proposedHead, err := runGitCmd(ctx, gitPath, "rev-parse", "origin/"+changeTransferPolicy.Spec.ProposedBranch)
+				Expect(err).NotTo(HaveOccurred())
+				proposedHead = strings.TrimSpace(proposedHead)
+				Expect(proposedHead).ToNot(Equal(activeHead))
+				seedPromotionHistoryNote(gitPath, proposedHead)
+				_, err = fetchPromotionHistoryNote(ctx, gitPath, proposedHead)
+				Expect(err).NotTo(HaveOccurred(), "the seeded note must be readable, otherwise the check below is vacuous")
+
+				_, err = fetchPromotionHistoryNote(ctx, gitPath, activeHead)
+				Expect(err).To(MatchError(ContainSubstring("no note found")),
+					"a closed-not-merged PR must leave the merge target without a history note")
+			})
+
+		})
+
+		Context("When an open PR is in steady state", func() {
+			var (
+				name                 string
+				scmSecret            *v1.Secret
+				scmProvider          *promoterv1alpha1.ScmProvider
+				gitRepo              *promoterv1alpha1.GitRepository
+				changeTransferPolicy *promoterv1alpha1.ChangeTransferPolicy
+				ctpKey               types.NamespacedName
+				prKey                types.NamespacedName
+				gitPath              string
+				prName               string
+			)
+
+			BeforeEach(func() {
+				var err error
+				name, scmSecret, scmProvider, gitRepo, _, changeTransferPolicy = changeTransferPolicyResources(ctx, "ctp-open-pr-steady", "default")
+
+				ctpKey = types.NamespacedName{Name: name, Namespace: "default"}
+				changeTransferPolicy.Spec.ProposedBranch = testBranchDevelopmentNext
+				changeTransferPolicy.Spec.ActiveBranch = testBranchDevelopment
+				changeTransferPolicy.Spec.AutoMerge = new(false)
+
+				Expect(k8sClient.Create(ctx, scmSecret)).To(Succeed())
+				Expect(k8sClient.Create(ctx, scmProvider)).To(Succeed())
+				Expect(k8sClient.Create(ctx, gitRepo)).To(Succeed())
+				Expect(k8sClient.Create(ctx, changeTransferPolicy)).To(Succeed())
+
+				prName = scmTarget.prName(gitRepo, changeTransferPolicy.Spec.ProposedBranch, changeTransferPolicy.Spec.ActiveBranch)
+				prKey = types.NamespacedName{Name: prName, Namespace: "default"}
+
+				gitPath, err = os.MkdirTemp("", "*")
+				Expect(err).NotTo(HaveOccurred())
+			})
+
+			AfterEach(func() {
+				Expect(ctrlclient.IgnoreNotFound(k8sClient.Delete(ctx, changeTransferPolicy))).To(Succeed())
+				Expect(k8sClient.Delete(ctx, gitRepo)).To(Succeed())
+				Expect(k8sClient.Delete(ctx, scmProvider)).To(Succeed())
+				Expect(k8sClient.Delete(ctx, scmSecret)).To(Succeed())
+				_ = os.RemoveAll(gitPath)
+			})
+
+			waitForOpenPRWithID := func() promoterv1alpha1.PullRequest {
+				GinkgoHelper()
+				var pr promoterv1alpha1.PullRequest
+				Eventually(func(g Gomega) {
+					g.Expect(k8sClient.Get(ctx, prKey, &pr)).To(Succeed())
+					g.Expect(pr.Status.State).To(Equal(promoterv1alpha1.PullRequestOpen))
+					g.Expect(pr.Status.ID).NotTo(BeEmpty())
+					g.Expect(k8sClient.Get(ctx, ctpKey, changeTransferPolicy)).To(Succeed())
+					g.Expect(changeTransferPolicy.Status.PullRequest).NotTo(BeNil())
+					g.Expect(changeTransferPolicy.Status.PullRequest.ID).To(Equal(pr.Status.ID))
+				}, constants.EventuallyTimeout).Should(Succeed())
+				return pr
+			}
+
+			// Regression for open-PR steady state with blocked promotion: routine PR status writes used to wake the
+			// CTP, which re-applied the PR and made the PR controller sync with the SCM again, in a CTP→PR→CTP loop.
+			It("should not enter a CTP→PR SCM feedback loop when PR status churns in steady state", func() {
+				By("Creating a pending promotion with an open PR")
+				_, _ = makeChangeAndHydrateRepo(gitPath, gitRepo, "", "")
+				pr := waitForOpenPRWithID()
+				since := time.Now()
+
+				By("Simulating routine PR controller status-only writes that used to re-enqueue CTP")
+				for poke := range 3 {
+					Eventually(func(g Gomega) {
+						g.Expect(k8sClient.Get(ctx, prKey, &pr)).To(Succeed())
+						pr.Status.Url = fmt.Sprintf("https://scm.example/pr/%s?poke=%d", pr.Status.ID, poke)
+						g.Expect(k8sClient.Status().Update(ctx, &pr)).To(Succeed())
+					}, constants.EventuallyTimeout).Should(Succeed())
+				}
+
+				By("Waiting for the last status poke to land on the PR")
+				Eventually(func(g Gomega) {
+					g.Expect(k8sClient.Get(ctx, prKey, &pr)).To(Succeed())
+					g.Expect(pr.Status.Url).To(Equal(fmt.Sprintf("https://scm.example/pr/%s?poke=2", pr.Status.ID)))
+				}, constants.EventuallyTimeout).Should(Succeed())
+
+				By("Verifying status churn does not lead to SCM calls (PR-84)")
+				// Do not assert PR.Generation stays fixed: CTP's own periodic evaluation can still rewrite the spec
+				// (and bump the generation); a spec change the SCM does not show is skipped without an SCM call (PR-22).
+				Consistently(func(g Gomega) {
+					records, err := scmOps(ctx, gitRepo, since)
+					g.Expect(err).NotTo(HaveOccurred())
+					g.Expect(records).To(BeEmpty(), "pull request operations after status-only writes")
+				}, 3*time.Second, 200*time.Millisecond).Should(Succeed())
+			})
+
+			It("should still hit SCM when the PR spec changes", func() {
+				By("Creating a pending promotion with an open PR")
+				_, _ = makeChangeAndHydrateRepo(gitPath, gitRepo, "", "")
+				pr := waitForOpenPRWithID()
+				since := time.Now()
+
+				// Add a label rather than editing the title: the CTP owns title and description and writes them
+				// again on its next evaluation, so a direct title edit can be reverted before the PR controller
+				// observes it. This CTP has no spec.pullRequest.labels expression, so a label added by hand survives.
+				By("Adding a PR label so the PR controller must sync to SCM")
+				Eventually(func(g Gomega) {
+					g.Expect(k8sClient.Get(ctx, prKey, &pr)).To(Succeed())
+					pr.Spec.Labels = append(pr.Spec.Labels, "steady-state-scm-sync")
+					g.Expect(k8sClient.Update(ctx, &pr)).To(Succeed())
+				}, constants.EventuallyTimeout).Should(Succeed())
+
+				Eventually(func(g Gomega) {
+					records, err := scmOps(ctx, gitRepo, since)
+					g.Expect(err).NotTo(HaveOccurred())
+					g.Expect(countOps(records, scmOpFindOpen)).To(BeNumerically(">", 0))
+					if scmSupportsLabels() {
+						g.Expect(countOps(records, scmOpLabels)).To(BeNumerically(">", 0))
+					}
+				}, constants.EventuallyTimeout).Should(Succeed())
+			})
 		})
 
 		// Regression guard for kubernetes/kubernetes#135841: when SSA re-applies a
@@ -2192,6 +2521,118 @@ var _ = Describe("ChangeTransferPolicy Controller", func() {
 					g.Expect(ctp.Status.Proposed.Note).To(BeNil(),
 						"Status.Proposed.Note must be cleared when the new proposed hydrated commit has no git note; leaving the previous reconcile's drySha (%q) lets PromotionStrategy compute targetDrySha from a stale note and merge production ahead of dev/staging", firstDrySha)
 				}, constants.EventuallyTimeout).Should(Succeed())
+			})
+		})
+
+		// Regression test for the "stale PullRequest.spec.mergeSha after auto-resolved conflict" bug.
+		//
+		// The active and proposed branches already conflict on one file when the CTP (auto-merge on) is created. Its
+		// first evaluation resolves the conflict with an "ours" merge pushed to the proposed branch, which moves the
+		// proposed head. CTP-18: that evaluation then ends, so the PullRequest is only written with the new head as
+		// spec.mergeSha. If it went on with the head it read before the merge, the PullRequest controller would ask
+		// the SCM to merge a SHA that is no longer the head of the source branch, and the SCM would refuse it.
+		Context("When the active and proposed branches conflict and auto-merge is on", func() {
+			var name string
+			var gitRepo *promoterv1alpha1.GitRepository
+			var changeTransferPolicy *promoterv1alpha1.ChangeTransferPolicy
+			var typeNamespacedName types.NamespacedName
+			var scmSecret *v1.Secret
+			var scmProvider *promoterv1alpha1.ScmProvider
+
+			BeforeEach(func() {
+				name, scmSecret, scmProvider, gitRepo, _, changeTransferPolicy = changeTransferPolicyResources(ctx, "ctp-conflict-auto-merge", "default")
+
+				typeNamespacedName = types.NamespacedName{
+					Name:      name,
+					Namespace: "default",
+				}
+
+				changeTransferPolicy.Spec.ProposedBranch = testBranchDevelopmentNext
+				changeTransferPolicy.Spec.ActiveBranch = testBranchDevelopment
+				changeTransferPolicy.Spec.AutoMerge = new(true)
+
+				Expect(k8sClient.Create(ctx, scmSecret)).To(Succeed())
+				Expect(k8sClient.Create(ctx, scmProvider)).To(Succeed())
+				Expect(k8sClient.Create(ctx, gitRepo)).To(Succeed())
+				// Intentionally do not create the CTP here — the test pushes conflicting commits
+				// to the git server first so that the very first CTP reconcile observes the
+				// conflict.
+			})
+
+			AfterEach(func() {
+				By("Cleaning up resources")
+				_ = k8sClient.Delete(ctx, changeTransferPolicy)
+			})
+
+			It("does not call SCM Merge with a stale PullRequest.spec.mergeSha", func() {
+				gitPath, err := os.MkdirTemp("", "*")
+				Expect(err).NotTo(HaveOccurred())
+				defer func() { _ = os.RemoveAll(gitPath) }()
+
+				By("Pre-populating the active and proposed branches with conflicting content")
+				_, err = runGitCmd(ctx, gitPath, "clone", testGitRepoCloneURL(gitRepo), ".")
+				Expect(err).NotTo(HaveOccurred())
+				_, err = runGitCmd(ctx, gitPath, "config", "user.name", "testuser")
+				Expect(err).NotTo(HaveOccurred())
+				_, err = runGitCmd(ctx, gitPath, "config", "user.email", "testmail@test.com")
+				Expect(err).NotTo(HaveOccurred())
+
+				// Active branch: write a manifests-fake.yaml with content X.
+				_, err = runGitCmd(ctx, gitPath, "checkout", "-B", testBranchDevelopment, "origin/"+testBranchDevelopment)
+				Expect(err).NotTo(HaveOccurred())
+				Expect(os.WriteFile(path.Join(gitPath, "manifests-fake.yaml"), []byte("{\"side\": \"active\"}\n"), 0o644)).To(Succeed())
+				_, err = runGitCmd(ctx, gitPath, "add", "manifests-fake.yaml")
+				Expect(err).NotTo(HaveOccurred())
+				_, err = runGitCmd(ctx, gitPath, "commit", "-m", "active manifest")
+				Expect(err).NotTo(HaveOccurred())
+				_, err = runGitCmd(ctx, gitPath, "push", "origin", testBranchDevelopment)
+				Expect(err).NotTo(HaveOccurred())
+
+				// Proposed branch: write a *different* manifests-fake.yaml (content Y) plus an
+				// updated hydrator.metadata so the controller sees this as a real promotion.
+				const proposedDrySha = "deadbeefcafefacefeedbabe1234567890abcdef"
+				_, err = runGitCmd(ctx, gitPath, "checkout", "-B", testBranchDevelopmentNext, "origin/"+testBranchDevelopmentNext)
+				Expect(err).NotTo(HaveOccurred())
+				Expect(os.WriteFile(path.Join(gitPath, "manifests-fake.yaml"), []byte("{\"side\": \"proposed\"}\n"), 0o644)).To(Succeed())
+				Expect(os.WriteFile(path.Join(gitPath, "hydrator.metadata"),
+					fmt.Appendf(nil, "{\"drySha\": %q}", proposedDrySha), 0o644)).To(Succeed())
+				_, err = runGitCmd(ctx, gitPath, "add", "manifests-fake.yaml", "hydrator.metadata")
+				Expect(err).NotTo(HaveOccurred())
+				_, err = runGitCmd(ctx, gitPath, "commit", "-m", "proposed hydrated commit")
+				Expect(err).NotTo(HaveOccurred())
+				hydratedSha, err := runGitCmd(ctx, gitPath, "rev-parse", "HEAD")
+				Expect(err).NotTo(HaveOccurred())
+				_, err = runGitCmd(ctx, gitPath, "push", "origin", testBranchDevelopmentNext)
+				Expect(err).NotTo(HaveOccurred())
+				By("Attaching a hydrator git note to the proposed hydrated commit (ours-merge will leave the tip without a note)")
+				Expect(pushGitNote(ctx, gitPath, strings.TrimSpace(hydratedSha), proposedDrySha)).To(Succeed())
+
+				By("Creating the CTP so its very first reconcile sees the pre-existing conflict")
+				since := time.Now()
+				Expect(k8sClient.Create(ctx, changeTransferPolicy)).To(Succeed())
+
+				By("Waiting for the conflict-resolved PR to merge into active")
+				Eventually(func(g Gomega) {
+					err := k8sClient.Get(ctx, typeNamespacedName, changeTransferPolicy)
+					g.Expect(err).To(Succeed())
+					g.Expect(changeTransferPolicy.Status.Active.Dry.Sha).To(Equal(proposedDrySha),
+						"active branch should be promoted to the proposed dry SHA after auto-resolved conflict")
+					g.Expect(changeTransferPolicy.Status.Proposed.Note).NotTo(BeNil(),
+						"Proposed.Note must be populated after ours-merge adopts the hydrator note from the first-parent hydrated commit")
+					g.Expect(changeTransferPolicy.Status.Proposed.Note.DrySha).To(Equal(proposedDrySha),
+						"Proposed.Note.DrySha must match hydrator.metadata even when the proposed branch tip is an ours-merge commit with no note of its own")
+				}, constants.EventuallyTimeout).Should(Succeed())
+
+				By("Asserting the SCM never refused a merge because the expected head SHA was stale")
+				records, err := scmOps(ctx, gitRepo, since)
+				Expect(err).NotTo(HaveOccurred())
+				Expect(countOps(records, scmOpMerge)).To(BeNumerically(">", 0))
+				for _, r := range records {
+					if r.Op == scmOpMerge {
+						Expect(r.StatusCode).NotTo(Equal(http.StatusConflict),
+							"PR.Spec.MergeSha must not lag the proposed branch after the ours-merge rewrote its head (CTP-18): %s %s", r.Method, r.Path)
+					}
+				}
 			})
 		})
 

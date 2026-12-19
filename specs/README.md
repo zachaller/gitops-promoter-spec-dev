@@ -77,8 +77,8 @@ file; other files cite it by ID.
 - Where a spec names a Go library (text/template, slim-sprig, expr-lang, Go durations, cron), it also lists the
   subset an implementation MUST support and what the suite exercises (`commit-status.md` TPL-9, TPL-10, EXPR-23;
   `common.md` C-60, C-61; `scheduled-commit-status.md` SCS-20 to SCS-22).
-- Some MUST rules cannot be observed by the black-box suite (for example the SCM request counts of
-  `pull-request.md` PR-95). They are still part of the contract.
+- Some MUST rules cannot be observed by the black-box suite (for example the per-evaluation SCM call limit of
+  `pull-request.md` PR-94, see PR-95). They are still part of the contract.
 - "Eventually" means within a few seconds of the triggering change. The suite allows 30 seconds unless a rule
   gives a tighter bound.
 

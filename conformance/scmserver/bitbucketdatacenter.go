@@ -263,6 +263,7 @@ func (s *Server) bitbucketDCRepo(w http.ResponseWriter, r *http.Request) (*repo,
 		})
 		return nil, false
 	}
+	noteRepo(w, rp)
 	return rp, true
 }
 

@@ -238,9 +238,7 @@ func (s *Server) adminHandler() http.Handler {
 	mux.HandleFunc("GET /api/pulls", s.adminListPulls)
 	mux.HandleFunc("GET /api/statuses", s.adminListStatuses)
 
-	mux.HandleFunc("GET /api/requests", func(w http.ResponseWriter, _ *http.Request) {
-		writeJSON(w, http.StatusOK, s.requests.list())
-	})
+	mux.HandleFunc("GET /api/requests", s.adminListRequests)
 	mux.HandleFunc("DELETE /api/requests", func(w http.ResponseWriter, _ *http.Request) {
 		s.requests.reset()
 		writeNoContent(w, http.StatusNoContent)
@@ -1087,4 +1085,52 @@ func (s *Server) adminAddWebhook(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	writeJSON(w, http.StatusCreated, s.webhooks.add(sub))
+}
+
+// adminListRequests answers the request log, oldest first. Optional query parameters narrow it: repo (a repository
+// ID, RequestRecord.RepoID), since (RFC 3339 time; records whose request started at or after it) and op (a pull
+// request operation name, or "any" for every record with an operation).
+func (s *Server) adminListRequests(w http.ResponseWriter, r *http.Request) {
+	q := r.URL.Query()
+	var repoID int64
+	if v := q.Get("repo"); v != "" {
+		id, err := strconv.ParseInt(v, 10, 64)
+		if err != nil {
+			adminError(w, http.StatusBadRequest, fmt.Errorf("invalid repo %q: %w", v, err))
+			return
+		}
+		repoID = id
+	}
+	var since time.Time
+	if v := q.Get("since"); v != "" {
+		t, err := time.Parse(time.RFC3339Nano, v)
+		if err != nil {
+			adminError(w, http.StatusBadRequest, fmt.Errorf("invalid since %q: %w", v, err))
+			return
+		}
+		since = t
+	}
+	op := q.Get("op")
+	out := []RequestRecord{}
+	for _, rec := range s.requests.list() {
+		if repoID != 0 && rec.RepoID != repoID {
+			continue
+		}
+		if !since.IsZero() && rec.Time.Before(since) {
+			continue
+		}
+		switch op {
+		case "":
+		case "any":
+			if rec.Op == "" {
+				continue
+			}
+		default:
+			if rec.Op != op {
+				continue
+			}
+		}
+		out = append(out, rec)
+	}
+	writeJSON(w, http.StatusOK, out)
 }
